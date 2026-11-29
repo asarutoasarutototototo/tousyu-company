@@ -5,7 +5,7 @@
    ============================================================ */
 const BAL = {
   kA: 2.6, kE: 5.0, hpLvA: .08, hpLvE: .11, pwLvA: .065, pwLvE: .075,
-  stag: 1.5, spHit: 18, burn: 4, bleed: 2, rupt: 2, tremor: 6, crit: 1.5,
+  stag: 2, mastDmgMax: 50, mastPowMax: 3, spHit: 18, burn: 4, bleed: 2, rupt: 2, tremor: 6, crit: 1.5,
   roundSp: 2, roundLose: 1, panicSp: -45, spMax: 45
 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -92,11 +92,11 @@ class Battle {
   }
   stP(u, k) { return u.st[k] ? u.st[k].p : 0; }
   headsProb(u) { if (u.panic > 0) return .05; return clamp(.5 + u.sp / 100 + this.getMod(u, 'heads') + Math.min(.3, this.stP(u, 'ardor') * .015), .05, .95); }
-  /* 熟練度5ごとにそのスキルの合戦威力+1 */
+  /* 熟練度5ごとにそのスキルの合戦威力+1(最大 BAL.mastPowMax) */
   mastPow(u, sk) {
     if (!u.mast || !sk || !u.kit) return 0;
     const key = Object.keys(u.kit).find(k => u.kit[k] === sk) || (sk.ego ? 'ego' : null);
-    return key ? Math.floor((u.mast[key] || 0) / 5) : 0;
+    return key ? Math.min(BAL.mastPowMax, Math.floor((u.mast[key] || 0) / 5)) : 0;
   }
   clashPow(u, foe, sk) {
     let b = this.getMod(u, 'clash') + Math.min(4, Math.floor(this.stP(u, 'dawn') / 2)) + this.mastPow(u, sk);
@@ -206,24 +206,29 @@ class Battle {
     if (o.mul) mult *= o.mul;
     /* レベル差補正: 格上には増加、格下(自分のレベルが低い)には大きく減少 */
     const d = u.lv - tu.lv; mult *= d >= 0 ? 1 + d / (d + 25) : Math.max(.15, 1 + d / (-d + 12));
-    /* 熟練度: 1ptにつき与ダメージ+1% */
-    if (o.mk && u.mast && u.mast[o.mk]) mult *= 1 + Math.min(1000, u.mast[o.mk]) / 100;
+    /* 熟練度: 1ptにつき与ダメージ+1%(最大 +BAL.mastDmgMax%) */
+    if (o.mk && u.mast && u.mast[o.mk]) mult *= 1 + Math.min(BAL.mastDmgMax, u.mast[o.mk]) / 100;
     const raw = power * k * mult;
     const dmg = Math.max(1, (tm < 1 ? Math.floor(raw) : Math.round(raw)));
     return { dmg, crit, tier: resTier(tm * sm) };
   }
   dealRaw(t, dmg, src, info) {
     if (!t.alive) return 0;
+    if (t.stag > 0) dmg *= BAL.stag;   /* 混乱中は継続ダメージも2倍 */
     dmg = Math.max(1, Math.round(dmg)); t.hp = Math.max(0, t.hp - dmg);
     if (src && src.isAlly !== t.isAlly) { this.stat.dmg += dmg; src.dealt = (src.dealt || 0) + dmg; } else if (t.isAlly) this.stat.taken += dmg;
     this.push({ t: 'dot', u: t.id, v: dmg, k: info && info.k });
     if (t.hp <= 0) this.kill(t, src); else this.checkStagger(t, src);
     return dmg;
   }
+  /* 混乱: HPが閾値以下になると発動。そのターンの残りと次のターンだけ続く(stag=2 → ターン終了ごとに-1)。
+     一度に跨いだ閾値や、混乱中に跨いだ閾値はまとめて消費し、回復直後に連続で混乱しないようにする。 */
   checkStagger(u, src) {
-    if (!u.alive || u.stag > 0) return;
-    if (u.thrIdx < u.thr.length && u.hp / u.maxHp <= u.thr[u.thrIdx]) {
-      u.thrIdx++; u.stag = 2; this.stat.stag++;
+    if (!u.alive) return;
+    const f = u.hp / u.maxHp, eat = () => { while (u.thrIdx < u.thr.length && f <= u.thr[u.thrIdx]) u.thrIdx++; };
+    if (u.stag > 0) { eat(); return; }
+    if (u.thrIdx < u.thr.length && f <= u.thr[u.thrIdx]) {
+      eat(); u.stag = 2; this.stat.stag++;
       u.slots.forEach(s => { if (!s.used) s.canceled = true; });
       this.push({ t: 'stagger', u: u.id, phase: u.thrIdx });
       if (src && src.alive) this.fireHook(src, 'stagger', { tgt: u });
@@ -257,7 +262,7 @@ class Battle {
     tu.hp = Math.max(0, tu.hp - dmg);
     if (tu.isAlly) this.stat.taken += dmg; else { this.stat.dmg += dmg; u.dealt = (u.dealt || 0) + dmg; }
     let extra = 0;
-    if (tu.st.rupture && tu.hp > 0) { extra = Math.round(tu.st.rupture.p * BAL.rupt * lvMA(u.lv) / 1.3); tu.st.rupture.c--; if (tu.st.rupture.c <= 0) delete tu.st.rupture; tu.hp = Math.max(0, tu.hp - extra); }
+    if (tu.st.rupture && tu.hp > 0) { extra = Math.round(tu.st.rupture.p * BAL.rupt * lvMA(u.lv) / 1.3 * (tu.stag > 0 ? BAL.stag : 1)); tu.st.rupture.c--; if (tu.st.rupture.c <= 0) delete tu.st.rupture; tu.hp = Math.max(0, tu.hp - extra); }
     let spLoss = 0;
     if (tu.isAlly && tu.panic === 0) { spLoss = Math.max(1, Math.round((dmg + extra) / tu.maxHp * BAL.spHit)); }
     if (tu.st.sink) { spLoss += tu.st.sink.p; tu.st.sink.c--; if (tu.st.sink.c <= 0) delete tu.st.sink; }
@@ -646,7 +651,6 @@ class Battle {
   endTurn() {
     for (const u of this.units) {
       if (!u.alive) continue;
-      if (u.stag > 0) { u.stag--; if (u.stag === 0) this.push({ t: 'recover', u: u.id }); }
       if (u.panic > 0) { u.panic--; if (u.panic === 0) { u.sp = 0; this.push({ t: 'calm', u: u.id }); } }
     }
     for (const u of this.units) {
@@ -662,6 +666,8 @@ class Battle {
       if (u.perm.regen) this.heal(u, u.maxHp * u.perm.regen);
       u.mods = {};
     }
+    /* 混乱の経過: 終了時のDoTで混乱した場合も「そのターン+次のターン」だけになるよう、DoTの後に減らす */
+    for (const u of this.units) { if (u.alive && u.stag > 0) { u.stag--; if (u.stag === 0) this.push({ t: 'recover', u: u.id }); } }
     this.checkOver();
   }
   /* ---------- 勝率推定 ---------- */
