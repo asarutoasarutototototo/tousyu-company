@@ -19,14 +19,14 @@ const WHY_SHORT = { '速度負け': '遅い', '同速は奪えない': '同速',
 const whyShort = w => WHY_SHORT[w] || '直接攻撃';
 class BattleUI {
   constructor(spec, ctx) {
-    this.spec = spec; this.ctx = ctx; this.view = null; this.B = null; this.phase = 'init'; this.sel = null; this.auto = !!S.set.auto; this.go = null; this.alive = true; this.lastRes = {}; this.cache = {};
+    this.spec = spec; this.ctx = ctx; this.view = null; this.B = null; this.phase = 'init'; this.sel = null; this.autoMode = S.set.autoMode || (S.set.auto ? 'full' : 'off'); this.auto = this.autoMode !== 'off'; this.go = null; this.alive = true; this.lastRes = {}; this.cache = {};
   }
   build() {
     const wrap = $('#bwrap'); wrap.hidden = false;
     wrap.innerHTML = `<div id="stage"><canvas id="bcv"></canvas><div class="hud" id="hud">
       <div class="hud-top"><div class="turn"><small>TURN</small><span id="turnN">1</span></div><div class="stg">${esc(this.spec.title || '')}</div></div>
       <div class="hud-btns"><button class="btn sm" data-b="info">敵情報</button><button class="btn sm" data-b="log">ログ</button><button class="btn sm" data-b="spd">×1</button><button class="btn sm" data-b="auto">AUTO</button><button class="btn sm" data-b="snd">♪</button><button class="btn sm red" data-b="quit">撤退</button></div>
-      <div class="intents" id="intents"></div><div id="hotspots"></div><svg class="arrows" id="arrows"></svg><svg class="arrows" id="dragsvg"></svg><div id="wrbub" hidden></div>
+      <div id="ahots"></div><div class="intents" id="intents"></div><div id="hotspots"></div><svg class="arrows" id="arrows"></svg><svg class="arrows" id="dragsvg"></svg><div id="wrbub" hidden></div><div class="menu amenu" id="amenu" hidden></div>
       <div class="cards" id="cards"></div>
       <div class="side" id="side"><div class="resbar" id="resbar"></div><div class="hint2" id="hint"><b>スロットを敵スキルへドラッグ</b>して標的を指定<br><b>自分の速度 &gt; 敵スキルの速度</b>なら、他と合戦中の敵スキルも<b>奪取</b>できます<br>敵本体へドラッグで直接攻撃 / タップでスキル変更<br>回避・防御も敵スキルを選べます</div><button class="btn pri startbtn" data-b="go"><span>戦闘開始</span><em id="unsetn"></em></button></div>
       <div class="menu" id="menu" hidden></div></div><div id="result" hidden></div></div>`;
@@ -34,7 +34,8 @@ class BattleUI {
     this.view = new BattleView($('#bcv'));
     const sp = buildBattle(this.spec.battle, {}); sp.manual = true; this.B = sp; this.view.setup(sp, this.spec.theme || 'station');
     this.view.spd = S.set.spd || 1;
-    this.fit(); this.buildCards(); this.updateBtns();
+    this.fit(); this.buildCards(); this.renderAllyHots(); this.updateBtns();
+    this.onAutoReset = () => { if (this.autoMode === 'toss') this.armAuto(); }; this.stage.addEventListener('pointerdown', this.onAutoReset); this.stage.addEventListener('pointerup', this.onAutoReset);
     this.onClick = e => this.click(e); this.stage.addEventListener('click', this.onClick); this.bindDrag();
     this.onHi = e => this.hoverHi(e); this.stage.addEventListener('mouseover', this.onHi);
     this.onResize = () => { this.fit(); this.view.fit(); if (this.phase === 'plan') this.renderArrows(); }; window.addEventListener('resize', this.onResize);
@@ -52,7 +53,8 @@ class BattleUI {
     }
   }
   destroy() {
-    this.alive = false; if (this.view) this.view.stop(); cancelAnimationFrame(this.tickId);
+    this.alive = false; clearTimeout(this.autoT); if (this.view) this.view.stop(); cancelAnimationFrame(this.tickId);
+    if (this.stage && this.onAutoReset) { this.stage.removeEventListener('pointerdown', this.onAutoReset); this.stage.removeEventListener('pointerup', this.onAutoReset); }
     this.unbindDrag(); if (this.stage) { this.stage.removeEventListener('click', this.onClick); this.stage.removeEventListener('mouseover', this.onHi); } window.removeEventListener('resize', this.onResize); window.removeEventListener('keydown', this.onKey);
     const w = $('#bwrap'); w.hidden = true; w.innerHTML = '';
     $('#scr').hidden = false; $('#topbar').hidden = false; $('#bgc').style.visibility = 'visible'; CURRENT_BATTLE = null;
@@ -75,6 +77,7 @@ class BattleUI {
   }
   tick() {
     if (!this.alive) return; const v = this.view, B = this.B;
+    const md = this.mdEl || (this.mdEl = $('#modal')); v.paused = !!md && !md.hidden; // 情報ウィンドウを開いている間は演出を止める
     if (v.slow && !(this.pend && this.pend.drag)) v.slow = 0; // ドラッグが終わっているのに描画の間引きが残らないように
     $('#turnN').textContent = (B.turn || 1) + (B.turnLimit ? '/' + B.turnLimit : '');
     B.side('A').forEach(u => {
@@ -106,7 +109,7 @@ class BattleUI {
   }
   updateBtns() {
     const b = $('[data-b="spd"]'); if (b) b.textContent = '×' + (S.set.spd || 1);
-    const a = $('[data-b="auto"]'); if (a) a.classList.toggle('on', this.auto);
+    const a = $('[data-b="auto"]'); if (a) { a.classList.toggle('on', this.auto); a.textContent = this.autoMode === 'toss' ? 'AUTO:コイン' : this.autoMode === 'target' ? 'AUTO:対象' : this.autoMode === 'full' ? 'AUTO:フル' : 'AUTO'; }
     const s = $('[data-b="snd"]'); if (s) s.textContent = SFX.muted ? '🔇' : '♪';
   }
   /* ---------- 計画フェーズ ---------- */
@@ -119,7 +122,21 @@ class BattleUI {
       if (!u.alive) return;
       u.slots.forEach(s => this.slotEl(u, s, el));
     });
-    this.renderIntents(); this.renderArrows(); this.refreshStart();
+    this.renderAllyHots(); this.renderIntents(); this.renderArrows(); this.refreshStart();
+  }
+  /* 味方の立ち絵の上に、タップで詳細を開くための透明な当たり判定を置く */
+  renderAllyHots() {
+    const root = $('#ahots'); if (!root || !this.view) return; root.innerHTML = '';
+    this.B.side('A').forEach(u => {
+      const vu = this.view.vus[u.id]; if (!vu || vu.pw == null) return;
+      const h = document.createElement('div'); h.className = 'ahot'; h.dataset.u = u.id; h.title = u.name + '(タップで状態・ステータス)';
+      h.style.cssText = `left:${vu.px - vu.pw / 2}px;top:${vu.py - vu.ph}px;width:${vu.pw}px;height:${vu.ph}px`; root.appendChild(h);
+    });
+  }
+  showAlly(id) {
+    const u = this.B.U(id); if (!u || typeof showAllyInfo !== 'function') return;
+    SFX.play('ui'); if (this.phase === 'plan') { this.sel = null; this.closeMenu(); this.markSel(); this.renderArrows(); } this.closeAutoMenu();
+    showAllyInfo(this.B, u, this.view);
   }
   slotEl(u, s, parent) {
     const sk = s.skill, sc = SIN[sk.sin], b = document.createElement('button'), atk = sk.kind === 'atk' || sk.ego;
@@ -243,10 +260,14 @@ class BattleUI {
     SFX.init();
     const t = e.target, B = this.B, bt = t.closest('[data-b]');
     if (bt) { this.btn(bt.dataset.b); return; }
-    if (this.phase !== 'plan') return;
+    const am = t.closest('[data-am]'); if (am) { this.setAutoMode(am.dataset.am); return; }
+    if (!t.closest('#amenu')) this.closeAutoMenu();
     if (this.suppressClick) { this.suppressClick = false; return; }
+    const ah = t.closest('.bcard[data-u], .ahot[data-u]');   // 味方のカード/立ち絵をタップ → 状態・ステータス
+    if (ah && !t.closest('.slot') && !t.closest('#menu')) { this.showAlly(+ah.dataset.u); return; }
+    if (this.phase !== 'plan') return;
     const mo = t.closest('.mopt');
-    if (mo && this.sel) { const u = B.U(this.sel.u), s = u.slots[this.sel.i]; if (B.setSkill(u, s.i, mo.dataset.k)) { SFX.play('pick'); this.refreshSlots(); this.sel = { u: u.id, i: s.i }; this.markSel(); this.renderArrows(); this.openMenu(u, s); } else SFX.play('deny'); return; }
+    if (mo && this.sel) { const u = B.U(this.sel.u), s = u.slots[this.sel.i]; if (B.setSkill(u, s.i, mo.dataset.k)) { if (this.autoMode === 'target' || this.autoMode === 'full') { const sl2 = s; if (!sl2.target) B.autoTargets(m => m.s === sl2); } SFX.play('pick'); this.refreshSlots(); this.sel = { u: u.id, i: s.i }; this.markSel(); this.renderArrows(); this.openMenu(u, s); } else SFX.play('deny'); return; }
     if (t.closest('#menu')) return;
     const sl = t.closest('.slot');
     if (sl) { const u = B.U(+sl.dataset.u), s = u.slots[+sl.dataset.i]; this.sel = { u: u.id, i: s.i }; SFX.play('ui'); this.markSel(); this.openMenu(u, s); this.renderArrows(); return; }
@@ -425,7 +446,7 @@ class BattleUI {
     SFX.init();
     if (k === 'go') { if (this.phase === 'plan') this.startTurn(); }
     else if (k === 'spd') { const n = (S.set.spd || 1) === 1 ? 2 : (S.set.spd === 2 ? 4 : 1); S.set.spd = n; this.view.spd = n; saveState(); this.updateBtns(); SFX.play('ui'); }
-    else if (k === 'auto') { this.auto = !this.auto; S.set.auto = this.auto; saveState(); this.updateBtns(); SFX.play('ui'); if (this.auto && this.phase === 'plan') setTimeout(() => { if (this.phase === 'plan') this.startTurn(); }, 500); }
+    else if (k === 'auto') { this.openAutoMenu(); SFX.play('ui'); }
     else if (k === 'snd') { SFX.setMute(!SFX.muted); S.set.mute = SFX.muted; saveState(); this.updateBtns(); }
     else if (k === 'quit') { this.confirmQuit(); }
     else if (k === 'info') { if (typeof showEnemyInfo === 'function') showEnemyInfo(this.B); }
@@ -441,7 +462,7 @@ class BattleUI {
     if (this.phase !== 'plan' || !this.go) return;
     const un = this.unsetSlots();
     if (un.length) {
-      if (this.auto || force) this.B.autoTargets(m => un.some(x => x.s === m.s));
+      if (this.autoMode === 'full' || force) this.B.autoTargets(m => un.some(x => x.s === m.s));
       else { this.askUnset(un); return; }
     }
     SFX.play('resolve'); const g = this.go; this.go = null; g();
@@ -466,9 +487,39 @@ class BattleUI {
   }
   plan() {
     return new Promise(res => {
-      this.go = res; this.renderPlan();
-      if (this.auto) setTimeout(() => { if (this.phase === 'plan' && this.go) { this.autoExtra(); this.startTurn(); } }, 750 / (S.set.spd || 1));
+      this.go = res;
+      if (this.autoMode === 'target' || this.autoMode === 'full') this.B.autoTargets();   // 毎ターン、標的を自動で割り当てる
+      this.renderPlan(); this.armAuto();
     });
+  }
+  /* ---------- オート(3種) ---------- */
+  closeAutoMenu() { const m = $('#amenu'); if (m) m.hidden = true; }
+  openAutoMenu() {
+    const m = $('#amenu'); if (!m) return; if (!m.hidden) { m.hidden = true; return; }
+    this.closeMenu();
+    const items = [['off', '×', 'オフ', '手動で操作します', '#8a8fa8'], ['toss', '●', 'コイントスのオート', '標的をすべて決めたら、操作が止まって約1.5秒後に自動でコイントス(戦闘開始)。スキル変更・標的指定は手動', '#ffb347'], ['target', '◎', '対象選択のみオート', '毎ターン標的(敵スキル/敵本体)を自動で割り当て。スキル変更と戦闘開始は手動', '#7ee0ff'], ['full', '▶▶', 'フルオート', 'スキル選択・標的・戦闘開始をすべて自動(E.G.Oや防御も使用)', '#ff6b8a']];
+    m.innerHTML = '<h5>AUTO — 自動化の範囲</h5>' + items.map(([k, ic, t, d, c]) => `<button class="mopt${this.autoMode === k ? ' cur' : ''}" data-am="${k}" style="--sin:${c}"><span class="ic">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('');
+    m.hidden = false;
+  }
+  setAutoMode(mode) {
+    this.autoMode = mode; this.auto = mode !== 'off'; S.set.autoMode = mode; S.set.auto = mode === 'full'; saveState(); this.updateBtns(); this.closeAutoMenu(); SFX.play('ui');
+    toast({ off: 'オート:オフ', toss: 'コイントスのオート', target: '対象選択のみオート', full: 'フルオート' }[mode]);
+    if (this.phase === 'plan' && this.go) {
+      if (mode === 'target' || mode === 'full') { const un = new Set(this.unsetSlots().map(x => x.s)); if (un.size) { this.B.autoTargets(m => un.has(m.s)); this.refreshSlots(); this.renderArrows(); } }
+      this.armAuto();
+    } else clearTimeout(this.autoT);
+  }
+  /* フルオート=約0.75秒後に開始 / コイントスのオート=操作が止まって約1.5秒後(標的が全部決まっているとき)に開始 */
+  armAuto() {
+    clearTimeout(this.autoT); this.autoT = null;
+    if (this.phase !== 'plan' || !this.go) return;
+    const spd = S.set.spd || 1;
+    if (this.autoMode === 'full') this.autoT = setTimeout(() => { if (this.phase === 'plan' && this.go) { this.autoExtra(); this.startTurn(true); } }, 750 / spd);
+    else if (this.autoMode === 'toss') this.autoT = setTimeout(() => {
+      if (this.phase !== 'plan' || !this.go) return;
+      const md = $('#modal'), mn = $('#menu'), busy = this.pend || (mn && !mn.hidden) || (md && !md.hidden) || $('#qbox');
+      if (!busy && !this.unsetSlots().length) this.startTurn(); else this.armAuto();
+    }, 1500 / spd);
   }
   hidePlan() {
     this.pend = null; this.phase = 'play'; this.closeMenu(); $('#cards').classList.add('low'); $('#side').classList.add('hide'); $('#arrows').innerHTML = ''; $('#intents').innerHTML = ''; $('#hotspots').innerHTML = '';

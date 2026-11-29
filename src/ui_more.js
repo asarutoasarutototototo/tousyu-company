@@ -62,7 +62,8 @@ Object.assign(ACT, {
     const rw = stageRewards(st, false); let exp = 0, ups = 0;
     for (let i = 0; i < n; i++) { S.thread += rw.thread; S.shards += rw.shards; const g = gainStageExp(st, false); exp += g.exp; ups += g.ups; }
     const gds = []; for (let i = 0; i < n; i++) gds.push(...gearDrop({ lv: st.lv, boss: !!st.boss })); bump('win', n); saveState(); refreshRes(); SFX.play('ok');
-    modal(`<h3>掃討完了 ×${n}</h3>${gearDropHtml(gds)}<p style="text-align:center;font-size:12px;color:var(--dim)">掃討券 −${n}(残り ${S.tickets}枚)</p><div class="rew" style="justify-content:center"><span>糸 +${rw.thread * n}</span><span>星屑 +${rw.shards * n}</span><span>経験値 +${exp}</span></div><p style="text-align:center;font-size:12px;color:var(--dim)">プレイヤーLv ${S.pl.lv} / 通算クリア ${S.clears}回${ups ? `<br><b style="color:var(--lamp)">レベルアップ ×${ups}!灯油が全回復しました</b>` : ''}</p><div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => { closeModal(); go('story', { st: st.id }); });
+    go('story', { st: st.id }, true);   // 掃討前の画面(スクロール位置)を保ったまま、券・灯油の表示だけ更新する
+    modal(`<h3>掃討完了 ×${n}</h3>${gearDropHtml(gds)}<p style="text-align:center;font-size:12px;color:var(--dim)">掃討券 −${n}(残り ${S.tickets}枚)</p><div class="rew" style="justify-content:center"><span>糸 +${rw.thread * n}</span><span>星屑 +${rw.shards * n}</span><span>経験値 +${exp}</span></div><p style="text-align:center;font-size:12px;color:var(--dim)">プレイヤーLv ${S.pl.lv} / 通算クリア ${S.clears}回${ups ? `<br><b style="color:var(--lamp)">レベルアップ ×${ups}!灯油が全回復しました</b>` : ''}</p><div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
   }
 });
 
@@ -289,6 +290,49 @@ function showEnemyInfo(B) {
   }).join('');
   modal(`<h3>敵情報</h3><div class="einfs">${rows}</div><div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
 }
+/* 戦闘中に味方をタップ → 状態・ステータス・残りHPなど。演出の途中でも「いま見えている」値(スナップショット)を使う */
+function showAllyInfo(B, u, view) {
+  const vu = view && view.vus ? view.vus[u.id] : null, d = vu && vu.d;
+  const hp = vu ? Math.max(0, Math.round(vu.hpv)) : u.hp, sp = vu ? Math.round(vu.spv) : u.sp;
+  const alive = d ? d.alive : u.alive, stag = d ? d.stag : u.stag, panic = d ? d.panic : u.panic, ti = d ? (d.ti | 0) : u.thrIdx;
+  const sts = d ? d.st : Object.keys(u.st).map(k => [k, u.st[k].p, u.st[k].c]);
+  const th = u.thr.filter((t, i) => i >= ti), sc = SIN[u.sinc];
+  const turnTxt = n => n >= 2 ? 'このターンの残り+次のターン' : 'このターン終了まで';
+  const stagTxt = !alive ? '戦闘不能' : stag > 0 ? `混乱中(${turnTxt(stag)}・行動不能・被ダメージ2倍)` : th.length ? `混乱まで あと HP ${Math.max(0, Math.ceil(hp - th[0] * u.maxHp))}` : '混乱済み(これ以上は混乱しない)';
+  const ard = (sts.find(x => x[0] === 'ardor') || [0, 0])[1];
+  const mods = B.getMod(u, 'heads') + Math.min(.3, ard * .015);
+  const heads = panic > 0 ? .05 : clamp(.5 + sp / 100 + mods, .05, .95);
+  const headsTxt = panic > 0 ? '5%(パニック中)' : `${Math.round(heads * 100)}%`;
+  const headsSub = panic > 0 ? '' : `基礎50% ${sp >= 0 ? '+' : '−'}${Math.abs(sp)}%(SP)${Math.abs(mods) > .0005 ? ` ${mods >= 0 ? '+' : '−'}${Math.round(Math.abs(mods) * 100)}%(補正)` : ''}`;
+  const dmgB = Math.round((B.dmgMulBonus(u) - 1) * 100), defB = Math.round(B.getMod(u, 'def') * 100), clB = B.clashPow(u, null, null);
+  const fmt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+  const stH = sts.length ? sts.map(([k, p, c]) => { const t = ST[k]; return t ? `<li><b style="color:${t.c}">${t.n}</b> 威力${p}/回数${c}<br><span>${esc(t.d || '')}</span></li>` : ''; }).join('') : '<li style="list-style:none;margin-left:-16px">なし</li>';
+  const tg = s => { const t = s.dtarget || s.target; if (!t) return s.skill && (s.skill.kind === 'atk' || s.skill.ego) ? '未設定' : '—'; const tu = B.U(t.u); if (!tu) return '—'; if (tu.id === u.id) return '自身'; const n = B.side('E').indexOf(tu) + 1, ts = t.s != null && tu.slots[t.s] && tu.slots[t.s].skill; return tu.isAlly ? tu.name : `敵${n}${ts ? '「' + esc(ts.n) + '」' : ''}`; };
+  const slH = u.slots.length ? u.slots.map(s => s.skill ? `<li><b>${esc(s.skill.n)}</b> <small>${kindName(s.skill)} / 速度${s.spd} / ${tg(s)}${s.used ? ' / 使用済み' : s.canceled ? ' / 中断' : ''}</small></li>` : '').join('') : '<li style="list-style:none;margin-left:-16px">このターンの行動なし</li>';
+  const ps = (u.pass || []).map(k => PASS[k] ? `<li><b>${esc(PASS[k].n)}</b> <span>${esc(PASS[k].d || '')}</span></li>` : '').join('');
+  const extra = [u.perm.regen ? `毎ターンHP${Math.round(u.perm.regen * 1000) / 10}%回復` : '', u.perm.spGuard ? `SP減少を${Math.round(Math.min(.8, u.perm.spGuard) * 100)}%軽減` : ''].filter(Boolean).join(' / ');
+  modal(`<div class="ainf" style="--sin:${sc.c}">
+    <div class="hd"><canvas width="96" height="96" data-pk="${u.ik}" data-m="face"></canvas><div class="bars">
+      <h3 style="margin:0">${esc(u.name)} <small style="color:var(--dim);font-size:12px">${esc(u.ident || '')} / Lv${u.lv} / 同調${u.sync}</small></h3>
+      <div class="bar hp"><i style="width:${clamp(hp / u.maxHp * 100, 0, 100)}%"></i><span>HP ${hp} / ${u.maxHp}(${Math.round(hp / u.maxHp * 100)}%)</span></div>
+      <div class="bar sp"><i class="${sp < 0 ? 'neg' : ''}" style="left:${sp >= 0 ? 50 : 50 + sp / 45 * 50}%;width:${Math.abs(sp) / 45 * 50}%"></i><span>SP ${sp}${panic > 0 ? '(パニック)' : ''}</span></div>
+    </div></div>
+    <div class="state ${stag > 0 ? 'bad' : ''}${panic > 0 ? ' pan' : ''}">${panic > 0 ? `<b>パニック中</b>(${turnTxt(panic)}・操作不能)<br>` : ''}${stagTxt}</div>
+    <div class="grid">
+      <div class="cell"><small>コインが表になる確率</small><b>${headsTxt}</b><small>${headsSub}</small></div>
+      <div class="cell"><small>速度 / スロット数</small><b>${u.spd[0]}〜${u.spd[1]} / ${u.slotsN}</b></div>
+      <div class="cell"><small>与ダメージ補正</small><b>${fmt(dmgB)}%</b></div>
+      <div class="cell"><small>被ダメージ軽減</small><b>${defB > 0 ? defB : 0}%</b></div>
+      <div class="cell"><small>合戦威力 補正</small><b>${fmt(clB)}</b></div>
+      <div class="cell"><small>物理耐性</small><span class="rtb">${rtBadges(u)}</span></div>
+    </div>
+    ${extra ? `<p class="sub">${esc(extra)}</p>` : ''}
+    <h4>状態</h4><ul class="pl">${stH}</ul>
+    <h4>このターンのスロット</h4><ul class="pl">${slH}</ul>
+    ${ps ? `<h4>パッシブ</h4><ul class="pl">${ps}</ul>` : ''}
+  </div><div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
+  fillCanvases($('#modal'));
+}
 function buildLogLines(B, ev) {
   const nm = r => { const u = B.U(r.u); return u ? u.name : '?'; };
   const sk = r => { const u = B.U(r.u), s = u && u.slots[r.s]; return s && s.skill ? s.skill.n : '?'; };
@@ -392,3 +436,63 @@ Object.assign(ACT, {
   const OUT = ['「……見事だ。進むがいい。」', '「灯が……まだ、燃えている……」', '「夜は、まだ、終わらない。だが——」', '「行け。お前の灯が尽きるまで。」', '「悪くない夜だった。」'];
   for (let k = 6; k <= CHAPTERS.length; k++) { const st = STAGES.find(s => s.id === k + '-5'), nx = CHAPTERS.find(c => c.id === k + 1); if (!st) continue; EPILOGUE[st.id] = [`${st.n}: ${OUT[k % OUT.length]}`, `ルーメン: 「${nx ? nx.n.replace(/^第.+幕/, '') + 'へ向かいましょう。' : '——夜明けです。ありがとう、指揮者さま。'}」`]; }
 })();
+
+/* ---------- 採掘(糸の洞窟・星屑の礼拝堂)の掃討 ---------- */
+const LUX_OIL = 8;
+function luxSweepOk(did, i) {
+  const d = LUX.find(x => x.id === did), r = d && d.rows[i]; if (!r) return '不明なステージです';
+  if (did === 'ticket') return '掃討券の坑道は掃討できません';
+  if (r.lv > lvCap()) return `上限Lv${r.lv}で解放されます`;
+  const avg = S.team.reduce((a, s) => a + sLv(s), 0) / Math.max(1, S.team.length);
+  if (avg < r.lv) return `編成の平均Lvが推奨(${r.lv})に届いていません`;
+  return '';
+}
+const _scrLux = SCREENS.lux;
+SCREENS.lux = function (a) {
+  _scrLux(a); const tk = S.tickets || 0;
+  $$('#scr .luxl .row[data-act=luxgo]').forEach(b => {
+    const did = b.dataset.d, i = +b.dataset.i; if (did === 'ticket') return;
+    const why = luxSweepOk(did, i), can = n => !why && S.oil >= LUX_OIL * n && tk >= n;
+    b.insertAdjacentHTML('afterend', `<div class="luxsw"><button class="btn sm" data-act="luxsweep" data-d="${did}" data-i="${i}" data-n="1" ${can(1) ? '' : 'disabled'} title="${esc(why)}">掃討×1 (券1・灯油${LUX_OIL})</button><button class="btn sm" data-act="luxsweep" data-d="${did}" data-i="${i}" data-n="5" ${can(5) ? '' : 'disabled'} title="${esc(why)}">掃討×5 (券5・灯油${LUX_OIL * 5})</button>${why ? `<span class="sub">${esc(why)}</span>` : ''}</div>`);
+  });
+};
+Object.assign(ACT, {
+  luxsweep(d) {
+    const did = d.d, i = +d.i, n = +d.n, def = LUX.find(x => x.id === did), r0 = def && def.rows[i]; if (!r0) return;
+    const why = luxSweepOk(did, i); if (why) { toast(why); return; }
+    if ((S.tickets || 0) < n) { toast('掃討券が足りません'); return; }
+    regenOil(); if (S.oil < LUX_OIL * n) { toast(`灯油が足りません (${LUX_OIL * n}必要)`); return; }
+    S.tickets -= n; S.oil -= LUX_OIL * n; S.oilT = Date.now();
+    const r = luxReward(did, r0.r), gds = []; let th = 0, sh = 0;
+    for (let k = 0; k < n; k++) { th += r.thread || 0; sh += r.shards || 0; gds.push(...gearDrop({ lv: r0.lv, lux: true })); }
+    S.thread += th; S.shards += sh; bump('win', n); bump('dun', n); saveState(); refreshRes(); SFX.play('ok');
+    go('lux', null, true);   // 掃討前の画面(スクロール位置)を保ったまま更新
+    modal(`<h3>掃討完了 ×${n}</h3><p style="text-align:center;color:var(--dim);font-size:13px">${esc(def.n)} ${esc(r0.n)}</p>${gearDropHtml(gds)}<div class="rew" style="justify-content:center">${th ? `<span>糸 +${th}</span>` : ''}${sh ? `<span>星屑 +${sh}</span>` : ''}</div><p style="text-align:center;font-size:12px;color:var(--dim)">掃討券 −${n}(残り ${S.tickets}枚) / 灯油 −${LUX_OIL * n}</p><div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
+  }
+});
+
+/* ---------- レベル下降(下げた分に使った糸を返還) ---------- */
+function levelDownRefund(sid, to) { const from = sLv(sid); let r = 0; for (let k = Math.max(1, to); k < from; k++) r += lvCost(k); return r; }
+function levelDownTo(sid, to) {
+  const from = sLv(sid); to = Math.max(1, Math.min(from, Math.floor(+to) || from)); if (to >= from) return null;
+  const r = levelDownRefund(sid, to); S.thread += r; S.lv[sid] = to; saveState(); return { from, to, refund: r };
+}
+Object.assign(ACT, {
+  rldn() {
+    const sid = ROS_SID, from = sLv(sid); if (from <= 1) { toast('これ以上は下げられません'); return; }
+    let to = from - 1;
+    const html = () => `<h3>レベルを下げる — ${esc(SINNERS[sid].n)}</h3><p style="font-size:13px;color:var(--dim)">現在 Lv${from}。下げたいレベルを選ぶと、<b style="color:var(--lamp)">そのレベルから現在のレベルまでに使った糸がすべて返還</b>されます(例: Lv20→Lv5 なら Lv5→Lv20 の糸)。</p>
+      <div class="lvdn"><button class="btn sm" data-m="d-10">−10</button><button class="btn sm" data-m="d-1">−1</button><input type="number" id="lvdn-n" min="1" max="${from - 1}" value="${to}" inputmode="numeric"><button class="btn sm" data-m="d1">+1</button><button class="btn sm" data-m="d10">+10</button></div>
+      <input type="range" id="lvdn-r" min="1" max="${from - 1}" value="${to}" style="width:100%"><div class="lvdn-prev" id="lvdn-p"></div>
+      <div class="acts"><button class="btn" data-m="min">Lv1まで</button><button class="btn" data-m="x">やめる</button><button class="btn pri" data-m="ok">この内容で下げる</button></div>`;
+    const prev = () => { const e = $('#lvdn-p'); if (e) e.innerHTML = `Lv${from} → <b class="num">Lv${to}</b> ／ 返還 <b class="num" style="color:var(--lamp)">糸 +${levelDownRefund(sid, to).toLocaleString()}</b>`; const n = $('#lvdn-n'), r = $('#lvdn-r'); if (n && +n.value !== to) n.value = to; if (r && +r.value !== to) r.value = to; };
+    const set = v => { to = Math.max(1, Math.min(from - 1, Math.floor(+v) || to)); prev(); };
+    modal(html(), (m) => {
+      if (m === 'x') closeModal();
+      else if (m === 'd-10') set(to - 10); else if (m === 'd-1') set(to - 1); else if (m === 'd1') set(to + 1); else if (m === 'd10') set(to + 10); else if (m === 'min') set(1);
+      else if (m === 'ok') { const r = levelDownTo(sid, to); closeModal(); if (r) { SFX.play('ok'); toast(`${SINNERS[sid].n} を Lv${r.to} に下げ、糸 +${r.refund.toLocaleString()} を返還しました`); refreshRes(); go('roster', null, true); } }
+    });
+    const n = $('#lvdn-n'), r = $('#lvdn-r'); if (n) n.addEventListener('input', () => { const v = Math.floor(+n.value); if (v >= 1) set(v); }); if (n) n.addEventListener('change', () => set(n.value)); if (r) r.addEventListener('input', () => set(r.value));
+    prev();
+  }
+});

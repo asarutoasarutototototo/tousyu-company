@@ -620,3 +620,37 @@ svg.arrows{position:absolute;inset:0;width:1280px;height:720px;pointer-events:no
 .slot.hit.sel{box-shadow:0 0 0 2px #fff,inset 0 0 0 2px rgba(255,64,87,.95),0 0 14px var(--sin)}
 .slot.hit::after{content:attr(data-inc);position:absolute;right:3px;top:2px;padding:0 4px;font-family:var(--f-num),sans-serif;font-weight:700;font-size:9.5px;line-height:14px;color:#fff;background:#d8223a;letter-spacing:.02em}
 .slot.hit .sw{right:52px}
+
+/* 戦闘: 味方タップ詳細・オートメニュー */
+#ahots{position:absolute;inset:0;pointer-events:none!important}
+.ahot{position:absolute;pointer-events:auto;cursor:pointer}
+.ahot:hover{outline:1px dashed rgba(255,226,122,.45)}
+.bcard[data-u]{cursor:pointer}
+.amenu{right:14px;top:50px;width:318px;z-index:30}
+.amenu .mopt{grid-template-columns:36px 1fr}
+.amenu .mopt .ic{width:34px;font-size:13px}
+.ainf{display:flex;flex-direction:column;gap:9px;font-size:12px;max-height:70vh;overflow:auto;padding-right:2px}
+.ainf .hd{display:flex;gap:12px;align-items:center}
+.ainf .hd canvas{width:84px;height:84px;flex:none;border:2px solid var(--sin);background:#0b0814;box-shadow:0 0 14px color-mix(in srgb,var(--sin) 50%,transparent)}
+.ainf .bars{flex:1;min-width:0}
+.ainf .bar{position:relative;height:17px;margin-top:5px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);overflow:hidden}
+.ainf .bar i{position:absolute;top:0;bottom:0;left:0}
+.ainf .bar.hp i{background:linear-gradient(180deg,#ff8a64,#e23c4b 50%,#9d1a31)}
+.ainf .bar.sp i{background:var(--cyan)} .ainf .bar.sp i.neg{background:#8a5cff}
+.ainf .bar.sp::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.5);z-index:2}
+.ainf .bar span{position:relative;z-index:3;font-family:var(--f-num);font-size:11px;line-height:17px;padding-left:6px;text-shadow:0 1px 2px #000}
+.ainf .state{padding:7px 10px;border:1px solid var(--line);background:rgba(255,255,255,.04);line-height:1.5}
+.ainf .state.bad{border-color:#ffb347;background:rgba(255,160,40,.1)} .ainf .state.pan{border-color:#ff5a6a;background:rgba(255,70,90,.12)}
+.ainf .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ainf .cell{border:1px solid var(--line);padding:6px 8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ainf .cell small{color:var(--dim);font-size:10.5px;line-height:1.35} .ainf .cell b{font-family:var(--f-num);font-size:16px;color:var(--bone)}
+.ainf h4{margin:2px 0 0;font-size:12px;letter-spacing:.12em;color:var(--lamp)}
+.ainf ul.pl{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:3px;color:var(--dim)} .ainf ul.pl b{color:var(--fg)} .ainf ul.pl span,.ainf ul.pl small{color:var(--dim);font-size:11px}
+.ainf .sub{margin:0;color:var(--dim)}
+
+.ainf .rtb{display:flex;gap:4px;flex-wrap:wrap} .ainf .rtb i{font-style:normal;font-size:10.5px;padding:0 5px}
+.luxsw{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:0 4px 6px;margin-top:-2px}
+.luxsw .sub{font-size:11px;color:var(--dim)}
+.lvdn{display:flex;gap:6px;align-items:center;justify-content:center;margin:12px 0 8px}
+.lvdn input[type=number]{width:84px;text-align:center;font-family:var(--f-num);font-size:20px;padding:4px;background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--fg)}
+.lvdn-prev{text-align:center;margin:10px 0 4px;font-size:15px}

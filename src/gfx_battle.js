@@ -85,6 +85,7 @@ class BattleView {
   start() { if (this.running) return; this.running = true; this.last = performance.now(); this.acc = 0; const loop = (ts) => { if (!this.running) return; const raw = (ts - this.last) / 1000; this.last = ts; if (this.slow) { this.acc += raw; if (this.acc < this.slow) { requestAnimationFrame(loop); return; } const d2 = Math.min(.1, this.acc); this.acc = 0; this.frame(d2); } else { this.acc = 0; this.frame(Math.min(.05, raw)); } requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
   stop() { this.running = false; }
   frame(dt) {
+    if (this.paused) dt = 0;   // 情報ウィンドウ表示中は演出を止める
     let edt = dt; if (this.hold > 0) { this.hold -= dt * 1000; edt = dt * .06; }
     const gdt = edt * this.spd; this.t += edt; this.clock += gdt * 1000; this.tick++;
     for (let i = this.tw.length - 1; i >= 0; i--) { const w = this.tw[i], p = Math.min(1, (this.clock - w.t0) / w.d), e = w.e(p); for (const k in w.to) w.o[k] = w.from[k] + (w.to[k] - w.from[k]) * e; if (p >= 1) { this.tw.splice(i, 1); w.res(); } }

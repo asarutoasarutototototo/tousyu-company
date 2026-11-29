@@ -630,6 +630,40 @@ svg.arrows{position:absolute;inset:0;width:1280px;height:720px;pointer-events:no
 .slot.hit::after{content:attr(data-inc);position:absolute;right:3px;top:2px;padding:0 4px;font-family:var(--f-num),sans-serif;font-weight:700;font-size:9.5px;line-height:14px;color:#fff;background:#d8223a;letter-spacing:.02em}
 .slot.hit .sw{right:52px}
 
+/* 戦闘: 味方タップ詳細・オートメニュー */
+#ahots{position:absolute;inset:0;pointer-events:none!important}
+.ahot{position:absolute;pointer-events:auto;cursor:pointer}
+.ahot:hover{outline:1px dashed rgba(255,226,122,.45)}
+.bcard[data-u]{cursor:pointer}
+.amenu{right:14px;top:50px;width:318px;z-index:30}
+.amenu .mopt{grid-template-columns:36px 1fr}
+.amenu .mopt .ic{width:34px;font-size:13px}
+.ainf{display:flex;flex-direction:column;gap:9px;font-size:12px;max-height:70vh;overflow:auto;padding-right:2px}
+.ainf .hd{display:flex;gap:12px;align-items:center}
+.ainf .hd canvas{width:84px;height:84px;flex:none;border:2px solid var(--sin);background:#0b0814;box-shadow:0 0 14px color-mix(in srgb,var(--sin) 50%,transparent)}
+.ainf .bars{flex:1;min-width:0}
+.ainf .bar{position:relative;height:17px;margin-top:5px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);overflow:hidden}
+.ainf .bar i{position:absolute;top:0;bottom:0;left:0}
+.ainf .bar.hp i{background:linear-gradient(180deg,#ff8a64,#e23c4b 50%,#9d1a31)}
+.ainf .bar.sp i{background:var(--cyan)} .ainf .bar.sp i.neg{background:#8a5cff}
+.ainf .bar.sp::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.5);z-index:2}
+.ainf .bar span{position:relative;z-index:3;font-family:var(--f-num);font-size:11px;line-height:17px;padding-left:6px;text-shadow:0 1px 2px #000}
+.ainf .state{padding:7px 10px;border:1px solid var(--line);background:rgba(255,255,255,.04);line-height:1.5}
+.ainf .state.bad{border-color:#ffb347;background:rgba(255,160,40,.1)} .ainf .state.pan{border-color:#ff5a6a;background:rgba(255,70,90,.12)}
+.ainf .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ainf .cell{border:1px solid var(--line);padding:6px 8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ainf .cell small{color:var(--dim);font-size:10.5px;line-height:1.35} .ainf .cell b{font-family:var(--f-num);font-size:16px;color:var(--bone)}
+.ainf h4{margin:2px 0 0;font-size:12px;letter-spacing:.12em;color:var(--lamp)}
+.ainf ul.pl{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:3px;color:var(--dim)} .ainf ul.pl b{color:var(--fg)} .ainf ul.pl span,.ainf ul.pl small{color:var(--dim);font-size:11px}
+.ainf .sub{margin:0;color:var(--dim)}
+
+.ainf .rtb{display:flex;gap:4px;flex-wrap:wrap} .ainf .rtb i{font-style:normal;font-size:10.5px;padding:0 5px}
+.luxsw{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:0 4px 6px;margin-top:-2px}
+.luxsw .sub{font-size:11px;color:var(--dim)}
+.lvdn{display:flex;gap:6px;align-items:center;justify-content:center;margin:12px 0 8px}
+.lvdn input[type=number]{width:84px;text-align:center;font-family:var(--f-num);font-size:20px;padding:4px;background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--fg)}
+.lvdn-prev{text-align:center;margin:10px 0 4px;font-size:15px}
+
 </style>
 <div id="app">
 <canvas id="bgc" aria-hidden="true"></canvas>
@@ -3781,6 +3815,7 @@ class BattleView {
   start() { if (this.running) return; this.running = true; this.last = performance.now(); this.acc = 0; const loop = (ts) => { if (!this.running) return; const raw = (ts - this.last) / 1000; this.last = ts; if (this.slow) { this.acc += raw; if (this.acc < this.slow) { requestAnimationFrame(loop); return; } const d2 = Math.min(.1, this.acc); this.acc = 0; this.frame(d2); } else { this.acc = 0; this.frame(Math.min(.05, raw)); } requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
   stop() { this.running = false; }
   frame(dt) {
+    if (this.paused) dt = 0;   // 情報ウィンドウ表示中は演出を止める
     let edt = dt; if (this.hold > 0) { this.hold -= dt * 1000; edt = dt * .06; }
     const gdt = edt * this.spd; this.t += edt; this.clock += gdt * 1000; this.tick++;
     for (let i = this.tw.length - 1; i >= 0; i--) { const w = this.tw[i], p = Math.min(1, (this.clock - w.t0) / w.d), e = w.e(p); for (const k in w.to) w.o[k] = w.from[k] + (w.to[k] - w.from[k]) * e; if (p >= 1) { this.tw.splice(i, 1); w.res(); } }
@@ -5004,14 +5039,14 @@ const WHY_SHORT = { '速度負け': '遅い', '同速は奪えない': '同速',
 const whyShort = w => WHY_SHORT[w] || '直接攻撃';
 class BattleUI {
   constructor(spec, ctx) {
-    this.spec = spec; this.ctx = ctx; this.view = null; this.B = null; this.phase = 'init'; this.sel = null; this.auto = !!S.set.auto; this.go = null; this.alive = true; this.lastRes = {}; this.cache = {};
+    this.spec = spec; this.ctx = ctx; this.view = null; this.B = null; this.phase = 'init'; this.sel = null; this.autoMode = S.set.autoMode || (S.set.auto ? 'full' : 'off'); this.auto = this.autoMode !== 'off'; this.go = null; this.alive = true; this.lastRes = {}; this.cache = {};
   }
   build() {
     const wrap = $('#bwrap'); wrap.hidden = false;
     wrap.innerHTML = `<div id="stage"><canvas id="bcv"></canvas><div class="hud" id="hud">
       <div class="hud-top"><div class="turn"><small>TURN</small><span id="turnN">1</span></div><div class="stg">${esc(this.spec.title || '')}</div></div>
       <div class="hud-btns"><button class="btn sm" data-b="info">敵情報</button><button class="btn sm" data-b="log">ログ</button><button class="btn sm" data-b="spd">×1</button><button class="btn sm" data-b="auto">AUTO</button><button class="btn sm" data-b="snd">♪</button><button class="btn sm red" data-b="quit">撤退</button></div>
-      <div class="intents" id="intents"></div><div id="hotspots"></div><svg class="arrows" id="arrows"></svg><svg class="arrows" id="dragsvg"></svg><div id="wrbub" hidden></div>
+      <div id="ahots"></div><div class="intents" id="intents"></div><div id="hotspots"></div><svg class="arrows" id="arrows"></svg><svg class="arrows" id="dragsvg"></svg><div id="wrbub" hidden></div><div class="menu amenu" id="amenu" hidden></div>
       <div class="cards" id="cards"></div>
       <div class="side" id="side"><div class="resbar" id="resbar"></div><div class="hint2" id="hint"><b>スロットを敵スキルへドラッグ</b>して標的を指定<br><b>自分の速度 &gt; 敵スキルの速度</b>なら、他と合戦中の敵スキルも<b>奪取</b>できます<br>敵本体へドラッグで直接攻撃 / タップでスキル変更<br>回避・防御も敵スキルを選べます</div><button class="btn pri startbtn" data-b="go"><span>戦闘開始</span><em id="unsetn"></em></button></div>
       <div class="menu" id="menu" hidden></div></div><div id="result" hidden></div></div>`;
@@ -5019,7 +5054,8 @@ class BattleUI {
     this.view = new BattleView($('#bcv'));
     const sp = buildBattle(this.spec.battle, {}); sp.manual = true; this.B = sp; this.view.setup(sp, this.spec.theme || 'station');
     this.view.spd = S.set.spd || 1;
-    this.fit(); this.buildCards(); this.updateBtns();
+    this.fit(); this.buildCards(); this.renderAllyHots(); this.updateBtns();
+    this.onAutoReset = () => { if (this.autoMode === 'toss') this.armAuto(); }; this.stage.addEventListener('pointerdown', this.onAutoReset); this.stage.addEventListener('pointerup', this.onAutoReset);
     this.onClick = e => this.click(e); this.stage.addEventListener('click', this.onClick); this.bindDrag();
     this.onHi = e => this.hoverHi(e); this.stage.addEventListener('mouseover', this.onHi);
     this.onResize = () => { this.fit(); this.view.fit(); if (this.phase === 'plan') this.renderArrows(); }; window.addEventListener('resize', this.onResize);
@@ -5037,7 +5073,8 @@ class BattleUI {
     }
   }
   destroy() {
-    this.alive = false; if (this.view) this.view.stop(); cancelAnimationFrame(this.tickId);
+    this.alive = false; clearTimeout(this.autoT); if (this.view) this.view.stop(); cancelAnimationFrame(this.tickId);
+    if (this.stage && this.onAutoReset) { this.stage.removeEventListener('pointerdown', this.onAutoReset); this.stage.removeEventListener('pointerup', this.onAutoReset); }
     this.unbindDrag(); if (this.stage) { this.stage.removeEventListener('click', this.onClick); this.stage.removeEventListener('mouseover', this.onHi); } window.removeEventListener('resize', this.onResize); window.removeEventListener('keydown', this.onKey);
     const w = $('#bwrap'); w.hidden = true; w.innerHTML = '';
     $('#scr').hidden = false; $('#topbar').hidden = false; $('#bgc').style.visibility = 'visible'; CURRENT_BATTLE = null;
@@ -5060,6 +5097,7 @@ class BattleUI {
   }
   tick() {
     if (!this.alive) return; const v = this.view, B = this.B;
+    const md = this.mdEl || (this.mdEl = $('#modal')); v.paused = !!md && !md.hidden; // 情報ウィンドウを開いている間は演出を止める
     if (v.slow && !(this.pend && this.pend.drag)) v.slow = 0; // ドラッグが終わっているのに描画の間引きが残らないように
     $('#turnN').textContent = (B.turn || 1) + (B.turnLimit ? '/' + B.turnLimit : '');
     B.side('A').forEach(u => {
@@ -5091,7 +5129,7 @@ class BattleUI {
   }
   updateBtns() {
     const b = $('[data-b="spd"]'); if (b) b.textContent = '×' + (S.set.spd || 1);
-    const a = $('[data-b="auto"]'); if (a) a.classList.toggle('on', this.auto);
+    const a = $('[data-b="auto"]'); if (a) { a.classList.toggle('on', this.auto); a.textContent = this.autoMode === 'toss' ? 'AUTO:コイン' : this.autoMode === 'target' ? 'AUTO:対象' : this.autoMode === 'full' ? 'AUTO:フル' : 'AUTO'; }
     const s = $('[data-b="snd"]'); if (s) s.textContent = SFX.muted ? '🔇' : '♪';
   }
   /* ---------- 計画フェーズ ---------- */
@@ -5104,7 +5142,21 @@ class BattleUI {
       if (!u.alive) return;
       u.slots.forEach(s => this.slotEl(u, s, el));
     });
-    this.renderIntents(); this.renderArrows(); this.refreshStart();
+    this.renderAllyHots(); this.renderIntents(); this.renderArrows(); this.refreshStart();
+  }
+  /* 味方の立ち絵の上に、タップで詳細を開くための透明な当たり判定を置く */
+  renderAllyHots() {
+    const root = $('#ahots'); if (!root || !this.view) return; root.innerHTML = '';
+    this.B.side('A').forEach(u => {
+      const vu = this.view.vus[u.id]; if (!vu || vu.pw == null) return;
+      const h = document.createElement('div'); h.className = 'ahot'; h.dataset.u = u.id; h.title = u.name + '(タップで状態・ステータス)';
+      h.style.cssText = `left:${vu.px - vu.pw / 2}px;top:${vu.py - vu.ph}px;width:${vu.pw}px;height:${vu.ph}px`; root.appendChild(h);
+    });
+  }
+  showAlly(id) {
+    const u = this.B.U(id); if (!u || typeof showAllyInfo !== 'function') return;
+    SFX.play('ui'); if (this.phase === 'plan') { this.sel = null; this.closeMenu(); this.markSel(); this.renderArrows(); } this.closeAutoMenu();
+    showAllyInfo(this.B, u, this.view);
   }
   slotEl(u, s, parent) {
     const sk = s.skill, sc = SIN[sk.sin], b = document.createElement('button'), atk = sk.kind === 'atk' || sk.ego;
@@ -5228,10 +5280,14 @@ class BattleUI {
     SFX.init();
     const t = e.target, B = this.B, bt = t.closest('[data-b]');
     if (bt) { this.btn(bt.dataset.b); return; }
-    if (this.phase !== 'plan') return;
+    const am = t.closest('[data-am]'); if (am) { this.setAutoMode(am.dataset.am); return; }
+    if (!t.closest('#amenu')) this.closeAutoMenu();
     if (this.suppressClick) { this.suppressClick = false; return; }
+    const ah = t.closest('.bcard[data-u], .ahot[data-u]');   // 味方のカード/立ち絵をタップ → 状態・ステータス
+    if (ah && !t.closest('.slot') && !t.closest('#menu')) { this.showAlly(+ah.dataset.u); return; }
+    if (this.phase !== 'plan') return;
     const mo = t.closest('.mopt');
-    if (mo && this.sel) { const u = B.U(this.sel.u), s = u.slots[this.sel.i]; if (B.setSkill(u, s.i, mo.dataset.k)) { SFX.play('pick'); this.refreshSlots(); this.sel = { u: u.id, i: s.i }; this.markSel(); this.renderArrows(); this.openMenu(u, s); } else SFX.play('deny'); return; }
+    if (mo && this.sel) { const u = B.U(this.sel.u), s = u.slots[this.sel.i]; if (B.setSkill(u, s.i, mo.dataset.k)) { if (this.autoMode === 'target' || this.autoMode === 'full') { const sl2 = s; if (!sl2.target) B.autoTargets(m => m.s === sl2); } SFX.play('pick'); this.refreshSlots(); this.sel = { u: u.id, i: s.i }; this.markSel(); this.renderArrows(); this.openMenu(u, s); } else SFX.play('deny'); return; }
     if (t.closest('#menu')) return;
     const sl = t.closest('.slot');
     if (sl) { const u = B.U(+sl.dataset.u), s = u.slots[+sl.dataset.i]; this.sel = { u: u.id, i: s.i }; SFX.play('ui'); this.markSel(); this.openMenu(u, s); this.renderArrows(); return; }
@@ -5410,7 +5466,7 @@ class BattleUI {
     SFX.init();
     if (k === 'go') { if (this.phase === 'plan') this.startTurn(); }
     else if (k === 'spd') { const n = (S.set.spd || 1) === 1 ? 2 : (S.set.spd === 2 ? 4 : 1); S.set.spd = n; this.view.spd = n; saveState(); this.updateBtns(); SFX.play('ui'); }
-    else if (k === 'auto') { this.auto = !this.auto; S.set.auto = this.auto; saveState(); this.updateBtns(); SFX.play('ui'); if (this.auto && this.phase === 'plan') setTimeout(() => { if (this.phase === 'plan') this.startTurn(); }, 500); }
+    else if (k === 'auto') { this.openAutoMenu(); SFX.play('ui'); }
     else if (k === 'snd') { SFX.setMute(!SFX.muted); S.set.mute = SFX.muted; saveState(); this.updateBtns(); }
     else if (k === 'quit') { this.confirmQuit(); }
     else if (k === 'info') { if (typeof showEnemyInfo === 'function') showEnemyInfo(this.B); }
@@ -5426,7 +5482,7 @@ class BattleUI {
     if (this.phase !== 'plan' || !this.go) return;
     const un = this.unsetSlots();
     if (un.length) {
-      if (this.auto || force) this.B.autoTargets(m => un.some(x => x.s === m.s));
+      if (this.autoMode === 'full' || force) this.B.autoTargets(m => un.some(x => x.s === m.s));
       else { this.askUnset(un); return; }
     }
     SFX.play('resolve'); const g = this.go; this.go = null; g();
@@ -5451,9 +5507,39 @@ class BattleUI {
   }
   plan() {
     return new Promise(res => {
-      this.go = res; this.renderPlan();
-      if (this.auto) setTimeout(() => { if (this.phase === 'plan' && this.go) { this.autoExtra(); this.startTurn(); } }, 750 / (S.set.spd || 1));
+      this.go = res;
+      if (this.autoMode === 'target' || this.autoMode === 'full') this.B.autoTargets();   // 毎ターン、標的を自動で割り当てる
+      this.renderPlan(); this.armAuto();
     });
+  }
+  /* ---------- オート(3種) ---------- */
+  closeAutoMenu() { const m = $('#amenu'); if (m) m.hidden = true; }
+  openAutoMenu() {
+    const m = $('#amenu'); if (!m) return; if (!m.hidden) { m.hidden = true; return; }
+    this.closeMenu();
+    const items = [['off', '×', 'オフ', '手動で操作します', '#8a8fa8'], ['toss', '●', 'コイントスのオート', '標的をすべて決めたら、操作が止まって約1.5秒後に自動でコイントス(戦闘開始)。スキル変更・標的指定は手動', '#ffb347'], ['target', '◎', '対象選択のみオート', '毎ターン標的(敵スキル/敵本体)を自動で割り当て。スキル変更と戦闘開始は手動', '#7ee0ff'], ['full', '▶▶', 'フルオート', 'スキル選択・標的・戦闘開始をすべて自動(E.G.Oや防御も使用)', '#ff6b8a']];
+    m.innerHTML = '<h5>AUTO — 自動化の範囲</h5>' + items.map(([k, ic, t, d, c]) => `<button class="mopt${this.autoMode === k ? ' cur' : ''}" data-am="${k}" style="--sin:${c}"><span class="ic">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('');
+    m.hidden = false;
+  }
+  setAutoMode(mode) {
+    this.autoMode = mode; this.auto = mode !== 'off'; S.set.autoMode = mode; S.set.auto = mode === 'full'; saveState(); this.updateBtns(); this.closeAutoMenu(); SFX.play('ui');
+    toast({ off: 'オート:オフ', toss: 'コイントスのオート', target: '対象選択のみオート', full: 'フルオート' }[mode]);
+    if (this.phase === 'plan' && this.go) {
+      if (mode === 'target' || mode === 'full') { const un = new Set(this.unsetSlots().map(x => x.s)); if (un.size) { this.B.autoTargets(m => un.has(m.s)); this.refreshSlots(); this.renderArrows(); } }
+      this.armAuto();
+    } else clearTimeout(this.autoT);
+  }
+  /* フルオート=約0.75秒後に開始 / コイントスのオート=操作が止まって約1.5秒後(標的が全部決まっているとき)に開始 */
+  armAuto() {
+    clearTimeout(this.autoT); this.autoT = null;
+    if (this.phase !== 'plan' || !this.go) return;
+    const spd = S.set.spd || 1;
+    if (this.autoMode === 'full') this.autoT = setTimeout(() => { if (this.phase === 'plan' && this.go) { this.autoExtra(); this.startTurn(true); } }, 750 / spd);
+    else if (this.autoMode === 'toss') this.autoT = setTimeout(() => {
+      if (this.phase !== 'plan' || !this.go) return;
+      const md = $('#modal'), mn = $('#menu'), busy = this.pend || (mn && !mn.hidden) || (md && !md.hidden) || $('#qbox');
+      if (!busy && !this.unsetSlots().length) this.startTurn(); else this.armAuto();
+    }, 1500 / spd);
   }
   hidePlan() {
     this.pend = null; this.phase = 'play'; this.closeMenu(); $('#cards').classList.add('low'); $('#side').classList.add('hide'); $('#arrows').innerHTML = ''; $('#intents').innerHTML = ''; $('#hotspots').innerHTML = '';
@@ -5575,10 +5661,13 @@ function dialog(lines) {
     show();
   });
 }
+/* 画面を描き直しても、スクロール位置(画面全体と、一覧など内側のスクロール)を元に戻す */
+function scrollState() { const s = $('#scr'), inner = []; Array.from(s.querySelectorAll('*')).forEach((e, i) => { if (e.scrollTop > 0 || e.scrollLeft > 0) inner.push([i, e.scrollTop, e.scrollLeft]); }); return { top: s.scrollTop, inner }; }
+function restoreScroll(r) { const s = $('#scr'); s.scrollTop = r.top; const all = s.querySelectorAll('*'); r.inner.forEach(([i, t, l]) => { const e = all[i]; if (e) { e.scrollTop = t; e.scrollLeft = l; } }); }
 function go(name, arg, keep) {
-  const st = keep ? $('#scr').scrollTop : 0; CUR = name; CURARG = arg; closeModal(); $('#scr').scrollTop = 0;
+  const rs = keep ? scrollState() : null; CUR = name; CURARG = arg; closeModal(); $('#scr').scrollTop = 0;
   try { SCREENS[name](arg); } catch (e) { console.error(e); toast('画面の描画でエラーが発生しました'); }
-  if (keep) $('#scr').scrollTop = st;
+  if (rs) restoreScroll(rs);
 }
 function scr(html, cls) { const s = $('#scr'); s.className = 'scr ' + (cls || ''); s.innerHTML = `<div class="wrap fade-in">${html}</div>`; fillCanvases(s); }
 const BACK = { recall: 'home', trial: 'home', story: 'home', form: 'home', roster: 'home', gacha: 'home', lux: 'home', mirror: 'home', home: 'title' };
@@ -5676,7 +5765,7 @@ function runStage(st, hard) {
         const first = !S.cleared[st.id]; let rw = stageRewards(st, first); if (hard) { rw = hardRewards(st, rw, !(S.hard && S.hard[st.id])); S.hard = S.hard || {}; S.hard[st.id] = 1; } const gd = gearDrop({ lv: st.lv, boss: !!st.boss, hard: !!hard }); S.thread += rw.thread; S.shards += rw.shards; const capB = lvCap(); S.cleared[st.id] = 1; const capA = lvCap(); const gx = gainStageExp(st, first); const sr = stageStars(st, B); saveState(); bump('win'); refreshRes();
         const i = stageIndex(st.id), nx = STAGES[i + 1];
         const btns = [];
-        if (!hard && nx && S.oil >= STAGE_OIL) btns.push({ t: `次へ ${nx.id}`, cls: 'pri', fn: () => { go('story', { st: nx.id }); } });
+        if (!hard && nx && S.oil >= STAGE_OIL) btns.push({ t: `次へ ${nx.id}`, cls: 'pri', fn: () => { STORY_SEL = nx.id; STORY_CH = nx.ch; startStage(nx.id, false); } });
         btns.push({ t: 'ステージ選択', cls: nx ? '' : 'pri', fn: async () => { go('story', { st: st.id }); if (st.boss) { const ep = EPILOGUE[st.id]; if (ep && !S.seen['ep:' + st.id]) { S.seen['ep:' + st.id] = 1; saveState(); await dialog(ep); } } } });
         return { html: `<div class="rew" style="justify-content:center"><span>糸 +${rw.thread}</span><span>星屑 +${rw.shards}${first ? ' (初回)' : rw.hf ? ' (深夜初回)' : ''}</span><span>経験値 +${gx.exp}</span></div>${gearDropHtml(gd)}${sr.html}<p style="text-align:center;font-size:12px;color:var(--dim)">プレイヤーLv ${gx.lv}(${gx.cur}/${gx.need}) / 通算クリア ${gx.clears}回${gx.ups ? `<br><b style="color:var(--lamp)">レベルアップ!灯油が全回復し、全灯守のダメージ補正が +${Math.round(plBonus() * 100)}%(最大10%)になりました</b>` : ''}${gx.lvUp100 ? `<br><b style="color:var(--lamp)">通算${gx.clears}クリア!全灯守のレベルが+1されました</b>` : ''}</p>`, buttons: btns, fx: (st.boss && first && !hard && capA > capB) ? () => chapterClearFx(ch, capB, capA) : null };
       }
@@ -5757,7 +5846,7 @@ function scrRoster(arg) {
   <div class="ident-sw">${idents}</div>
   <div class="rtline">属性耐性(受けるダメージ): ${['slash', 'pierce', 'blunt'].map(t => `${TYPE[t].n} <b class="${(sd.rt[t] || 1) >= 2 ? 'w' : (sd.rt[t] || 1) < 1 ? 's' : ''}">${rtName(sd.rt[t] || 1)}</b>`).join(' / ')}</div>
   <div class="stat-big"><div><small>LEVEL</small><b>${lv}${clearLvBonus() ? `<em style="font-size:13px;color:var(--lamp);font-style:normal"> +${clearLvBonus()}</em>` : ''}</b></div><div><small>HP</small><b>${hp}</b></div><div><small>速度</small><b>${id.slots >= 2 ? '' : ''}${sd.spd[0]}-${sd.spd[1] + (id.tier === 3 ? 1 : 0)}</b></div><div><small>スロット</small><b>${id.slots}</b></div></div>
-  <button class="btn pri" data-act="rlv" ${can ? '' : 'disabled'}>強化 Lv${lv}→${lv + 1}  糸 ${cost}</button> <button class="btn" data-act="rlvn" data-n="10" ${can ? '' : 'disabled'}>+10</button> <button class="btn" data-act="rlvn" data-n="999" ${can ? '' : 'disabled'}>上限まで</button> <span class="sub" style="font-size:12px;color:var(--dim)">現在の上限 Lv${lvCap()}${lvCap() >= LV_MAX ? '(最大)' : ' — 章のボスを倒すごとに+5'}</span></div></div>
+  <button class="btn pri" data-act="rlv" ${can ? '' : 'disabled'}>強化 Lv${lv}→${lv + 1}  糸 ${cost}</button> <button class="btn" data-act="rlvn" data-n="10" ${can ? '' : 'disabled'}>+10</button> <button class="btn" data-act="rlvn" data-n="999" ${can ? '' : 'disabled'}>上限まで</button> <button class="btn" data-act="rldn" ${lv > 1 ? '' : 'disabled'} title="レベルを下げると、下げた分に使った糸が返還されます">レベルを下げる</button> <span class="sub" style="font-size:12px;color:var(--dim)">現在の上限 Lv${lvCap()}${lvCap() >= LV_MAX ? '(最大)' : ' — 章のボスを倒すごとに+5'}</span></div></div>
   <div class="tabs" style="margin-top:16px">${[['skill', 'スキル'], ['pass', 'パッシブ'], ['ego', 'E.G.O'], ['lv', 'レベル別能力']].map(t => `<button class="tab ${ROS_TAB === t[0] ? 'on' : ''}" data-act="rtab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div>${body}</div></div>`);
 }
 /* ============ 抽出 ============ */
@@ -5785,7 +5874,7 @@ function doPull(n) {
 /* ============ 採掘 ============ */
 function scrLux() {
   setScene('plain', 'clock'); setTop('採掘', true);
-  scr(`<div class="sec-h"><h2>採掘</h2><span class="eyebrow">LUXCAVATION / 灯油 8</span></div><div class="panel pad luxday"><b>本日(${LUX_DAYS[new Date().getDay()].w}曜)のボーナス</b>: ${LUX_DAYS[new Date().getDay()].t}</div><p style="font-size:12px;color:var(--dim);margin:0 0 10px">所持 掃討券 <b class="num" style="color:var(--lamp)">${S.tickets || 0}</b> 枚(クリア済みステージの掃討に1回1枚使います)</p><div class="two" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${LUX.map(d => `<div class="panel cut pad"><div class="eyebrow">${{ thread: 'THREAD', shard: 'SHARD', ticket: 'TICKET' }[d.id]}</div><h2 class="h-disp" style="font-weight:400;font-size:26px">${d.n}</h2><p style="color:var(--dim);font-size:13px;margin:4px 0 10px">${d.d}</p><div class="list luxl">${d.rows.map((r, i) => `<button class="row ${r.lv > lvCap() ? 'lock' : ''}" data-act="${r.lv > lvCap() ? 'locked' : 'luxgo'}" data-d="${d.id}" data-i="${i}"><span class="no">${r.n}</span><span class="nm">${r.en.map(e => ENEMIES[e.k].n).filter((v, k, a) => a.indexOf(v) === k).join(' / ')}<div class="sub">${r.lv > lvCap() ? `上限Lv${r.lv}で解放(章を進めよう)` : luxRewardText(d.id, r.r)}</div></span><span class="num">${r.lv > lvCap() ? '🔒' : '▶'}</span></button>`).join('')}</div></div>`).join('')}</div>`);
+  scr(`<div class="sec-h"><h2>採掘</h2><span class="eyebrow">LUXCAVATION / 灯油 8</span></div><div class="panel pad luxday"><b>本日(${LUX_DAYS[new Date().getDay()].w}曜)のボーナス</b>: ${LUX_DAYS[new Date().getDay()].t}</div><p style="font-size:12px;color:var(--dim);margin:0 0 10px">所持 掃討券 <b class="num" style="color:var(--lamp)">${S.tickets || 0}</b> 枚(掃討に1回1枚使います。ストーリーのクリア済みステージと、採掘「糸の洞窟」「星屑の礼拝堂」で使えます)</p><div class="two" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${LUX.map(d => `<div class="panel cut pad"><div class="eyebrow">${{ thread: 'THREAD', shard: 'SHARD', ticket: 'TICKET' }[d.id]}</div><h2 class="h-disp" style="font-weight:400;font-size:26px">${d.n}</h2><p style="color:var(--dim);font-size:13px;margin:4px 0 10px">${d.d}</p><div class="list luxl">${d.rows.map((r, i) => `<button class="row ${r.lv > lvCap() ? 'lock' : ''}" data-act="${r.lv > lvCap() ? 'locked' : 'luxgo'}" data-d="${d.id}" data-i="${i}"><span class="no">${r.n}</span><span class="nm">${r.en.map(e => ENEMIES[e.k].n).filter((v, k, a) => a.indexOf(v) === k).join(' / ')}<div class="sub">${r.lv > lvCap() ? `上限Lv${r.lv}で解放(章を進めよう)` : luxRewardText(d.id, r.r)}</div></span><span class="num">${r.lv > lvCap() ? '🔒' : '▶'}</span></button>`).join('')}</div></div>`).join('')}</div>`);
 }
 function startLux(did, i) {
   const d = LUX.find(x => x.id === did), r0 = d.rows[i], r = Object.assign({}, r0, { r: luxReward(did, r0.r) }); if (r0.lv > lvCap()) { toast(`レベル上限が Lv${r0.lv} になると解放されます`); return; } if (S.oil < 8) { toast('灯油が足りません (8必要)'); return; }
@@ -5901,7 +5990,7 @@ function mirrorShop(run) {
 /* ============ 遊び方・設定 ============ */
 function showHelp() {
   const sec = (h, p) => `<div style="margin-bottom:12px"><h4 style="margin:0 0 2px;color:var(--lamp);font-size:15px">${h}</h4><p style="font-size:13px;color:var(--dim)">${p}</p></div>`;
-  modal(`<h3>遊び方</h3>${sec('1. 計画と解決', '各灯守は「スロット」ごとにスキルを持ちます。スロットを選んでスキルを変え、敵のスキル(チップ)を選ぶと矢印が引かれ、勝率が表示されます。敵本体を選ぶと直接攻撃です。「戦闘開始」で一斉に解決します。')}${sec('2. 速度', 'スロットの速度が高い順に行動します。速いスロットは、遅い相手スキルを引き込んでクラッシュさせられます。')}${sec('3. コインとクラッシュ', 'スキルは複数のコインを持ち、表の数だけ威力が上がります。クラッシュでは毎ラウンド全コインを振り、威力が低い側のコインが1枚割れます。コインが尽きた側の負けで、勝者の残りコインが敵に命中します。')}${sec('4. 正気度(SP)', 'SPが高いほどコインが表になりやすく(1ポイントで1%)、低いと裏が増えます。被弾やクラッシュ敗北で下がり、-45で「パニック」。2ターン操作不能で弱体化します。')}${sec('5. 混乱', 'HPが閾値を下回ると「混乱」。混乱したターンの残りと、その次のターンの間だけ行動不能になり、受けるダメージ(継続ダメージ含む)が2倍になります。一度に跨いだ閾値や、混乱中に跨いだ閾値はまとめて消費されます。敵の大技を止める最大のチャンスです。')}${sec('6. 資源とE.G.O', 'スキルを使うと同属性の資源が+1(チーム共有)。E.G.Oは資源3で発動する切り札で、SP0以上なら覚醒、未満なら侵蝕(より強力)。スキルの変更は資源1を消費します。')}${sec('7. 防御スキル', '防御=クラッシュ敗北時もダメージ軽減、回避=勝つと全回避、反撃=勝つとダメージ1.3倍。狙われた灯守は、防御スロットで割り込めます。')}${sec('8. 状態異常', '状態は灯守ごとに付与できるものが違い、固有の強化もあります。詳細は「灯守一覧」の各灯守の説明欄を見てください。')}${sec('9. 鏡面螺旋・採掘・抽出', '鏡面螺旋はHP持ち越しのローグライク。採掘は糸と星屑の周回。抽出でアイデンティティを増やし、控えの支援パッシブも活用しましょう。')}<div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
+  modal(`<h3>遊び方</h3>${sec('1. 計画と解決', '各灯守は「スロット」ごとにスキルを持ちます。スロットを選んでスキルを変え、敵のスキル(チップ)を選ぶと矢印が引かれ、勝率が表示されます。敵本体を選ぶと直接攻撃です。「戦闘開始」で一斉に解決します。')}${sec('2. 速度', 'スロットの速度が高い順に行動します。速いスロットは、遅い相手スキルを引き込んでクラッシュさせられます。')}${sec('3. コインとクラッシュ', 'スキルは複数のコインを持ち、表の数だけ威力が上がります。クラッシュでは毎ラウンド全コインを振り、威力が低い側のコインが1枚割れます。コインが尽きた側の負けで、勝者の残りコインが敵に命中します。')}${sec('4. 正気度(SP)', 'コインが表になる確率は「50% + SP(1ポイントで1%)」。SPが上がるほど表が出やすく(最大95%=SP+45)、下がるほど裏が出やすくなります(裏が最大95%=SP−45)。被弾やクラッシュ敗北でSPが下がり、-45で「パニック」(表5%・2ターン操作不能)。戦闘中に味方をタップすると、現在の表の確率・状態・ステータスを確認できます。')}${sec('5. 混乱', 'HPが閾値を下回ると「混乱」。混乱したターンの残りと、その次のターンの間だけ行動不能になり、受けるダメージ(継続ダメージ含む)が2倍になります。一度に跨いだ閾値や、混乱中に跨いだ閾値はまとめて消費されます。敵の大技を止める最大のチャンスです。')}${sec('6. 資源とE.G.O', 'スキルを使うと同属性の資源が+1(チーム共有)。E.G.Oは資源3で発動する切り札で、SP0以上なら覚醒、未満なら侵蝕(より強力)。スキルの変更は資源1を消費します。')}${sec('7. 防御スキル', '防御=クラッシュ敗北時もダメージ軽減、回避=勝つと全回避、反撃=勝つとダメージ1.3倍。狙われた灯守は、防御スロットで割り込めます。')}${sec('8. 状態異常', '状態は灯守ごとに付与できるものが違い、固有の強化もあります。詳細は「灯守一覧」の各灯守の説明欄を見てください。')}${sec('9. オート', '戦闘画面の「AUTO」から3種類を選べます。<b>コイントスのオート</b>=標的をすべて決めたあと、操作が止まって約1.5秒で自動的にコイントス(戦闘開始)。<b>対象選択のみオート</b>=毎ターン標的だけを自動で割り当て(スキル変更と開始は手動)。<b>フルオート</b>=スキル選択・標的・開始をすべて自動。')}${sec('10. 鏡面螺旋・採掘・抽出', '鏡面螺旋はHP持ち越しのローグライク。採掘は糸と星屑の周回。抽出でアイデンティティを増やし、控えの支援パッシブも活用しましょう。')}<div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
 }
 function showSettings() {
   modal(`<h3>設定</h3><div class="list"><button class="row" data-m="mute"><span class="nm">サウンド: ${SFX.muted ? 'OFF' : 'ON'}</span></button>
@@ -6288,7 +6377,8 @@ Object.assign(ACT, {
     const rw = stageRewards(st, false); let exp = 0, ups = 0;
     for (let i = 0; i < n; i++) { S.thread += rw.thread; S.shards += rw.shards; const g = gainStageExp(st, false); exp += g.exp; ups += g.ups; }
     const gds = []; for (let i = 0; i < n; i++) gds.push(...gearDrop({ lv: st.lv, boss: !!st.boss })); bump('win', n); saveState(); refreshRes(); SFX.play('ok');
-    modal(`<h3>掃討完了 ×${n}</h3>${gearDropHtml(gds)}<p style="text-align:center;font-size:12px;color:var(--dim)">掃討券 −${n}(残り ${S.tickets}枚)</p><div class="rew" style="justify-content:center"><span>糸 +${rw.thread * n}</span><span>星屑 +${rw.shards * n}</span><span>経験値 +${exp}</span></div><p style="text-align:center;font-size:12px;color:var(--dim)">プレイヤーLv ${S.pl.lv} / 通算クリア ${S.clears}回${ups ? `<br><b style="color:var(--lamp)">レベルアップ ×${ups}!灯油が全回復しました</b>` : ''}</p><div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => { closeModal(); go('story', { st: st.id }); });
+    go('story', { st: st.id }, true);   // 掃討前の画面(スクロール位置)を保ったまま、券・灯油の表示だけ更新する
+    modal(`<h3>掃討完了 ×${n}</h3>${gearDropHtml(gds)}<p style="text-align:center;font-size:12px;color:var(--dim)">掃討券 −${n}(残り ${S.tickets}枚)</p><div class="rew" style="justify-content:center"><span>糸 +${rw.thread * n}</span><span>星屑 +${rw.shards * n}</span><span>経験値 +${exp}</span></div><p style="text-align:center;font-size:12px;color:var(--dim)">プレイヤーLv ${S.pl.lv} / 通算クリア ${S.clears}回${ups ? `<br><b style="color:var(--lamp)">レベルアップ ×${ups}!灯油が全回復しました</b>` : ''}</p><div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
   }
 });
 
@@ -6515,6 +6605,49 @@ function showEnemyInfo(B) {
   }).join('');
   modal(`<h3>敵情報</h3><div class="einfs">${rows}</div><div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
 }
+/* 戦闘中に味方をタップ → 状態・ステータス・残りHPなど。演出の途中でも「いま見えている」値(スナップショット)を使う */
+function showAllyInfo(B, u, view) {
+  const vu = view && view.vus ? view.vus[u.id] : null, d = vu && vu.d;
+  const hp = vu ? Math.max(0, Math.round(vu.hpv)) : u.hp, sp = vu ? Math.round(vu.spv) : u.sp;
+  const alive = d ? d.alive : u.alive, stag = d ? d.stag : u.stag, panic = d ? d.panic : u.panic, ti = d ? (d.ti | 0) : u.thrIdx;
+  const sts = d ? d.st : Object.keys(u.st).map(k => [k, u.st[k].p, u.st[k].c]);
+  const th = u.thr.filter((t, i) => i >= ti), sc = SIN[u.sinc];
+  const turnTxt = n => n >= 2 ? 'このターンの残り+次のターン' : 'このターン終了まで';
+  const stagTxt = !alive ? '戦闘不能' : stag > 0 ? `混乱中(${turnTxt(stag)}・行動不能・被ダメージ2倍)` : th.length ? `混乱まで あと HP ${Math.max(0, Math.ceil(hp - th[0] * u.maxHp))}` : '混乱済み(これ以上は混乱しない)';
+  const ard = (sts.find(x => x[0] === 'ardor') || [0, 0])[1];
+  const mods = B.getMod(u, 'heads') + Math.min(.3, ard * .015);
+  const heads = panic > 0 ? .05 : clamp(.5 + sp / 100 + mods, .05, .95);
+  const headsTxt = panic > 0 ? '5%(パニック中)' : `${Math.round(heads * 100)}%`;
+  const headsSub = panic > 0 ? '' : `基礎50% ${sp >= 0 ? '+' : '−'}${Math.abs(sp)}%(SP)${Math.abs(mods) > .0005 ? ` ${mods >= 0 ? '+' : '−'}${Math.round(Math.abs(mods) * 100)}%(補正)` : ''}`;
+  const dmgB = Math.round((B.dmgMulBonus(u) - 1) * 100), defB = Math.round(B.getMod(u, 'def') * 100), clB = B.clashPow(u, null, null);
+  const fmt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+  const stH = sts.length ? sts.map(([k, p, c]) => { const t = ST[k]; return t ? `<li><b style="color:${t.c}">${t.n}</b> 威力${p}/回数${c}<br><span>${esc(t.d || '')}</span></li>` : ''; }).join('') : '<li style="list-style:none;margin-left:-16px">なし</li>';
+  const tg = s => { const t = s.dtarget || s.target; if (!t) return s.skill && (s.skill.kind === 'atk' || s.skill.ego) ? '未設定' : '—'; const tu = B.U(t.u); if (!tu) return '—'; if (tu.id === u.id) return '自身'; const n = B.side('E').indexOf(tu) + 1, ts = t.s != null && tu.slots[t.s] && tu.slots[t.s].skill; return tu.isAlly ? tu.name : `敵${n}${ts ? '「' + esc(ts.n) + '」' : ''}`; };
+  const slH = u.slots.length ? u.slots.map(s => s.skill ? `<li><b>${esc(s.skill.n)}</b> <small>${kindName(s.skill)} / 速度${s.spd} / ${tg(s)}${s.used ? ' / 使用済み' : s.canceled ? ' / 中断' : ''}</small></li>` : '').join('') : '<li style="list-style:none;margin-left:-16px">このターンの行動なし</li>';
+  const ps = (u.pass || []).map(k => PASS[k] ? `<li><b>${esc(PASS[k].n)}</b> <span>${esc(PASS[k].d || '')}</span></li>` : '').join('');
+  const extra = [u.perm.regen ? `毎ターンHP${Math.round(u.perm.regen * 1000) / 10}%回復` : '', u.perm.spGuard ? `SP減少を${Math.round(Math.min(.8, u.perm.spGuard) * 100)}%軽減` : ''].filter(Boolean).join(' / ');
+  modal(`<div class="ainf" style="--sin:${sc.c}">
+    <div class="hd"><canvas width="96" height="96" data-pk="${u.ik}" data-m="face"></canvas><div class="bars">
+      <h3 style="margin:0">${esc(u.name)} <small style="color:var(--dim);font-size:12px">${esc(u.ident || '')} / Lv${u.lv} / 同調${u.sync}</small></h3>
+      <div class="bar hp"><i style="width:${clamp(hp / u.maxHp * 100, 0, 100)}%"></i><span>HP ${hp} / ${u.maxHp}(${Math.round(hp / u.maxHp * 100)}%)</span></div>
+      <div class="bar sp"><i class="${sp < 0 ? 'neg' : ''}" style="left:${sp >= 0 ? 50 : 50 + sp / 45 * 50}%;width:${Math.abs(sp) / 45 * 50}%"></i><span>SP ${sp}${panic > 0 ? '(パニック)' : ''}</span></div>
+    </div></div>
+    <div class="state ${stag > 0 ? 'bad' : ''}${panic > 0 ? ' pan' : ''}">${panic > 0 ? `<b>パニック中</b>(${turnTxt(panic)}・操作不能)<br>` : ''}${stagTxt}</div>
+    <div class="grid">
+      <div class="cell"><small>コインが表になる確率</small><b>${headsTxt}</b><small>${headsSub}</small></div>
+      <div class="cell"><small>速度 / スロット数</small><b>${u.spd[0]}〜${u.spd[1]} / ${u.slotsN}</b></div>
+      <div class="cell"><small>与ダメージ補正</small><b>${fmt(dmgB)}%</b></div>
+      <div class="cell"><small>被ダメージ軽減</small><b>${defB > 0 ? defB : 0}%</b></div>
+      <div class="cell"><small>合戦威力 補正</small><b>${fmt(clB)}</b></div>
+      <div class="cell"><small>物理耐性</small><span class="rtb">${rtBadges(u)}</span></div>
+    </div>
+    ${extra ? `<p class="sub">${esc(extra)}</p>` : ''}
+    <h4>状態</h4><ul class="pl">${stH}</ul>
+    <h4>このターンのスロット</h4><ul class="pl">${slH}</ul>
+    ${ps ? `<h4>パッシブ</h4><ul class="pl">${ps}</ul>` : ''}
+  </div><div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
+  fillCanvases($('#modal'));
+}
 function buildLogLines(B, ev) {
   const nm = r => { const u = B.U(r.u); return u ? u.name : '?'; };
   const sk = r => { const u = B.U(r.u), s = u && u.slots[r.s]; return s && s.skill ? s.skill.n : '?'; };
@@ -6618,6 +6751,66 @@ Object.assign(ACT, {
   const OUT = ['「……見事だ。進むがいい。」', '「灯が……まだ、燃えている……」', '「夜は、まだ、終わらない。だが——」', '「行け。お前の灯が尽きるまで。」', '「悪くない夜だった。」'];
   for (let k = 6; k <= CHAPTERS.length; k++) { const st = STAGES.find(s => s.id === k + '-5'), nx = CHAPTERS.find(c => c.id === k + 1); if (!st) continue; EPILOGUE[st.id] = [`${st.n}: ${OUT[k % OUT.length]}`, `ルーメン: 「${nx ? nx.n.replace(/^第.+幕/, '') + 'へ向かいましょう。' : '——夜明けです。ありがとう、指揮者さま。'}」`]; }
 })();
+
+/* ---------- 採掘(糸の洞窟・星屑の礼拝堂)の掃討 ---------- */
+const LUX_OIL = 8;
+function luxSweepOk(did, i) {
+  const d = LUX.find(x => x.id === did), r = d && d.rows[i]; if (!r) return '不明なステージです';
+  if (did === 'ticket') return '掃討券の坑道は掃討できません';
+  if (r.lv > lvCap()) return `上限Lv${r.lv}で解放されます`;
+  const avg = S.team.reduce((a, s) => a + sLv(s), 0) / Math.max(1, S.team.length);
+  if (avg < r.lv) return `編成の平均Lvが推奨(${r.lv})に届いていません`;
+  return '';
+}
+const _scrLux = SCREENS.lux;
+SCREENS.lux = function (a) {
+  _scrLux(a); const tk = S.tickets || 0;
+  $$('#scr .luxl .row[data-act=luxgo]').forEach(b => {
+    const did = b.dataset.d, i = +b.dataset.i; if (did === 'ticket') return;
+    const why = luxSweepOk(did, i), can = n => !why && S.oil >= LUX_OIL * n && tk >= n;
+    b.insertAdjacentHTML('afterend', `<div class="luxsw"><button class="btn sm" data-act="luxsweep" data-d="${did}" data-i="${i}" data-n="1" ${can(1) ? '' : 'disabled'} title="${esc(why)}">掃討×1 (券1・灯油${LUX_OIL})</button><button class="btn sm" data-act="luxsweep" data-d="${did}" data-i="${i}" data-n="5" ${can(5) ? '' : 'disabled'} title="${esc(why)}">掃討×5 (券5・灯油${LUX_OIL * 5})</button>${why ? `<span class="sub">${esc(why)}</span>` : ''}</div>`);
+  });
+};
+Object.assign(ACT, {
+  luxsweep(d) {
+    const did = d.d, i = +d.i, n = +d.n, def = LUX.find(x => x.id === did), r0 = def && def.rows[i]; if (!r0) return;
+    const why = luxSweepOk(did, i); if (why) { toast(why); return; }
+    if ((S.tickets || 0) < n) { toast('掃討券が足りません'); return; }
+    regenOil(); if (S.oil < LUX_OIL * n) { toast(`灯油が足りません (${LUX_OIL * n}必要)`); return; }
+    S.tickets -= n; S.oil -= LUX_OIL * n; S.oilT = Date.now();
+    const r = luxReward(did, r0.r), gds = []; let th = 0, sh = 0;
+    for (let k = 0; k < n; k++) { th += r.thread || 0; sh += r.shards || 0; gds.push(...gearDrop({ lv: r0.lv, lux: true })); }
+    S.thread += th; S.shards += sh; bump('win', n); bump('dun', n); saveState(); refreshRes(); SFX.play('ok');
+    go('lux', null, true);   // 掃討前の画面(スクロール位置)を保ったまま更新
+    modal(`<h3>掃討完了 ×${n}</h3><p style="text-align:center;color:var(--dim);font-size:13px">${esc(def.n)} ${esc(r0.n)}</p>${gearDropHtml(gds)}<div class="rew" style="justify-content:center">${th ? `<span>糸 +${th}</span>` : ''}${sh ? `<span>星屑 +${sh}</span>` : ''}</div><p style="text-align:center;font-size:12px;color:var(--dim)">掃討券 −${n}(残り ${S.tickets}枚) / 灯油 −${LUX_OIL * n}</p><div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
+  }
+});
+
+/* ---------- レベル下降(下げた分に使った糸を返還) ---------- */
+function levelDownRefund(sid, to) { const from = sLv(sid); let r = 0; for (let k = Math.max(1, to); k < from; k++) r += lvCost(k); return r; }
+function levelDownTo(sid, to) {
+  const from = sLv(sid); to = Math.max(1, Math.min(from, Math.floor(+to) || from)); if (to >= from) return null;
+  const r = levelDownRefund(sid, to); S.thread += r; S.lv[sid] = to; saveState(); return { from, to, refund: r };
+}
+Object.assign(ACT, {
+  rldn() {
+    const sid = ROS_SID, from = sLv(sid); if (from <= 1) { toast('これ以上は下げられません'); return; }
+    let to = from - 1;
+    const html = () => `<h3>レベルを下げる — ${esc(SINNERS[sid].n)}</h3><p style="font-size:13px;color:var(--dim)">現在 Lv${from}。下げたいレベルを選ぶと、<b style="color:var(--lamp)">そのレベルから現在のレベルまでに使った糸がすべて返還</b>されます(例: Lv20→Lv5 なら Lv5→Lv20 の糸)。</p>
+      <div class="lvdn"><button class="btn sm" data-m="d-10">−10</button><button class="btn sm" data-m="d-1">−1</button><input type="number" id="lvdn-n" min="1" max="${from - 1}" value="${to}" inputmode="numeric"><button class="btn sm" data-m="d1">+1</button><button class="btn sm" data-m="d10">+10</button></div>
+      <input type="range" id="lvdn-r" min="1" max="${from - 1}" value="${to}" style="width:100%"><div class="lvdn-prev" id="lvdn-p"></div>
+      <div class="acts"><button class="btn" data-m="min">Lv1まで</button><button class="btn" data-m="x">やめる</button><button class="btn pri" data-m="ok">この内容で下げる</button></div>`;
+    const prev = () => { const e = $('#lvdn-p'); if (e) e.innerHTML = `Lv${from} → <b class="num">Lv${to}</b> ／ 返還 <b class="num" style="color:var(--lamp)">糸 +${levelDownRefund(sid, to).toLocaleString()}</b>`; const n = $('#lvdn-n'), r = $('#lvdn-r'); if (n && +n.value !== to) n.value = to; if (r && +r.value !== to) r.value = to; };
+    const set = v => { to = Math.max(1, Math.min(from - 1, Math.floor(+v) || to)); prev(); };
+    modal(html(), (m) => {
+      if (m === 'x') closeModal();
+      else if (m === 'd-10') set(to - 10); else if (m === 'd-1') set(to - 1); else if (m === 'd1') set(to + 1); else if (m === 'd10') set(to + 10); else if (m === 'min') set(1);
+      else if (m === 'ok') { const r = levelDownTo(sid, to); closeModal(); if (r) { SFX.play('ok'); toast(`${SINNERS[sid].n} を Lv${r.to} に下げ、糸 +${r.refund.toLocaleString()} を返還しました`); refreshRes(); go('roster', null, true); } }
+    });
+    const n = $('#lvdn-n'), r = $('#lvdn-r'); if (n) n.addEventListener('input', () => { const v = Math.floor(+n.value); if (v >= 1) set(v); }); if (n) n.addEventListener('change', () => set(n.value)); if (r) r.addEventListener('input', () => set(r.value));
+    prev();
+  }
+});
 
 
 /* ============================================================
