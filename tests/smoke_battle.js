@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   await p.click('[data-act=start]').catch(()=>{}); await p.waitForTimeout(300);
   const skipDlg=async()=>{ for(let i=0;i<40;i++){ if(await p.$('#dialog:not([hidden])')){ await p.click('#dialog .dbox',{timeout:800,force:true}).catch(()=>{}); await p.waitForTimeout(350);} else if(i>3) break; else await p.waitForTimeout(150);} };
   await skipDlg();
-  await p.evaluate(()=>{S.seen['pre:1-1']=1;S.oil=99;saveState();go('story',{st:'1-1'})}); await p.waitForTimeout(500); await skipDlg();
+  await p.evaluate(()=>{S.seen['pre:1-1']=1;S.oil=99;S.set.autoMode='full';S.set.auto=true;saveState();go('story',{st:'1-1'})}); await p.waitForTimeout(500); await skipDlg();
   await p.click('[data-act=stgo]',{force:true}); await p.waitForTimeout(600); await skipDlg();
   await p.waitForSelector('#bwrap:not([hidden])',{timeout:10000});
   let done=false;

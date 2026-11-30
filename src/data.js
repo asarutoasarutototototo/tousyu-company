@@ -59,7 +59,13 @@ function fxText(f) {
     default: return '';
   }
 }
-function trigText(t) { return { hit: '命中時', head: '表の時', tail: '裏の時', use: '使用時', win: '合戦勝利時' }[t] || ''; }
+function trigText(t) { return { hit: '命中時', head: '表の時', tail: '裏の時', use: '使用時', win: '成功時' }[t] || ''; }
+/* 防御系スキルの効果の説明(合戦はしない) */
+const DEF_RULE = {
+  evade: '回避: 狙われた攻撃のコイン1枚ごとに自分のコインを投げ、その威力が相手のコイン威力以上なら、そのコインのダメージを無効化(合戦なし)。',
+  guard: '防御: 戦闘開始時にバリアを張る(バリア=コイン威力×攻撃係数)。削りきられるまで、HPへのダメージを無効化(合戦なし)。',
+  counter: '反撃: 狙われた攻撃を受けた後、攻撃者へ一方攻撃で仕返し(与ダメージ+30%・合戦なし)。'
+};
 
 /* ---------- スキル生成 ---------- */
 function mkSk(key, n, sin, type, base, cp, nC, fx, extra) {
@@ -451,8 +457,9 @@ function buildKit(sd, tier, row) {
   const s2 = mkSk('s2', row[2], sin, type2, 5 + T, tier >= 2 ? 3 : 2, tier >= 3 ? 4 : 3, themeFx(st, tier, 2, flv, sin, sd.uq));
   const s3 = mkSk('s3', row[3], sin, type3, 6 + T, 3, tier >= 3 ? 5 : 4, themeFx(st, tier, 3, flv, sin, sd.uq), flv === 'exec' ? { exec: .35 } : null);
   const kind = row[4];
-  const def = kind === 'guard' ? mkSk('def', '防御', sin, type, 4 + T, 2, 1, [{ k: 'st', s: sd.uq, p: 2, c: 2, to: 'self', t: 'win' }, { k: 'cnt', s: sd.uq, c: 1, to: 'self', t: 'win' }], { kind: 'guard', red: .45 + T * .05 })
-            : kind === 'evade' ? mkSk('def', '回避', sin, type, 3 + T, 3, 1, [{ k: 'st', s: sd.uq, p: 2, c: 2, to: 'self', t: 'win' }, { k: 'cnt', s: sd.uq, c: 1, to: 'self', t: 'win' }], { kind: 'evade' })
+  /* 防御系(合戦には参加しない): 防御=バリアを張る / 回避=敵のコイン威力以上なら無効化 / 反撃=被弾後に一方攻撃 */
+  const def = kind === 'guard' ? mkSk('def', '防御', sin, type, 4 + T, 2, 2, [{ k: 'st', s: sd.uq, p: 2, c: 2, to: 'self', t: 'win' }, { k: 'cnt', s: sd.uq, c: 1, to: 'self', t: 'win' }], { kind: 'guard' })
+            : kind === 'evade' ? mkSk('def', '回避', sin, type, 3 + T, 3, 2, [{ k: 'st', s: sd.uq, p: 2, c: 2, to: 'self', t: 'win' }, { k: 'cnt', s: sd.uq, c: 1, to: 'self', t: 'win' }], { kind: 'evade' })
             : mkSk('def', '反撃', sin, type, 3 + T, 2, 2, [{ k: 'st', s: st, p: 1, c: 1, to: buff(st) ? 'self' : 'tgt', coin: 0, t: 'hit' }, { k: 'st', s: sd.uq, p: 2, c: 2, to: 'self', coin: 0, t: 'hit' }, { k: 'cnt', s: sd.uq, c: 1, to: 'self', coin: 'last', t: 'hit' }], { kind: 'counter' });
   return { s1, s2, s3, def };
   function buff(k) { return ST[k].buff; }

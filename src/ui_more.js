@@ -286,14 +286,16 @@ function showEnemyInfo(B) {
     const rt = ['slash', 'pierce', 'blunt'].map(t => `${TYPE[t].n}${rtName(e.rt[t] == null ? 1 : e.rt[t])}`).join(' ');
     const rs = Object.entries(e.rs || {}).map(([s, v]) => `${SIN[s] ? SIN[s].n : s}×${v}`).join(' ') || '—';
     const ps = (e.pass || []).map(p => PASS[p] ? `<li><b>${esc(PASS[p].n)}</b> ${esc(PASS[p].d || '')}</li>` : '').join('');
-    return `<div class="einf ${e.alive ? '' : 'dead'}"><h4>${esc(e.name)} <small>Lv${e.lv} / HP ${Math.max(0, Math.round(e.hp))}/${e.maxHp}${e.alive ? '' : ' / 撃破'}</small></h4><div class="sub">物理耐性: ${rt}</div><div class="sub">罪属性耐性: ${esc(rs)}</div>${ps ? `<ul class="pl">${ps}</ul>` : ''}</div>`;
+    const dfs = (e.skills || []).filter(isDefSk).map(k => `${kindName(k)}「${esc(k.n)}」`).join('、');
+    const eb = Math.round(e.bar || 0);
+    return `<div class="einf ${e.alive ? '' : 'dead'}"><h4>${esc(e.name)} <small>Lv${e.lv} / HP ${Math.max(0, Math.round(e.hp))}/${e.maxHp}${eb > 0 ? ` / バリア ${eb}` : ''}${e.alive ? '' : ' / 撃破'}</small></h4><div class="sub">物理耐性: ${rt}</div><div class="sub">罪属性耐性: ${esc(rs)}</div>${dfs ? `<div class="sub">防御行動: ${dfs}(合戦はしない)</div>` : ''}${ps ? `<ul class="pl">${ps}</ul>` : ''}</div>`;
   }).join('');
   modal(`<h3>敵情報</h3><div class="einfs">${rows}</div><div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
 }
 /* 戦闘中に味方をタップ → 状態・ステータス・残りHPなど。演出の途中でも「いま見えている」値(スナップショット)を使う */
 function showAllyInfo(B, u, view) {
   const vu = view && view.vus ? view.vus[u.id] : null, d = vu && vu.d;
-  const hp = vu ? Math.max(0, Math.round(vu.hpv)) : u.hp, sp = vu ? Math.round(vu.spv) : u.sp;
+  const hp = vu ? Math.max(0, Math.round(vu.hpv)) : u.hp, sp = vu ? Math.round(vu.spv) : u.sp, bar = vu ? Math.max(0, Math.round(vu.barv || 0)) : Math.round(u.bar || 0);
   const alive = d ? d.alive : u.alive, stag = d ? d.stag : u.stag, panic = d ? d.panic : u.panic, ti = d ? (d.ti | 0) : u.thrIdx;
   const sts = d ? d.st : Object.keys(u.st).map(k => [k, u.st[k].p, u.st[k].c]);
   const th = u.thr.filter((t, i) => i >= ti), sc = SIN[u.sinc];
@@ -307,14 +309,14 @@ function showAllyInfo(B, u, view) {
   const dmgB = Math.round((B.dmgMulBonus(u) - 1) * 100), defB = Math.round(B.getMod(u, 'def') * 100), clB = B.clashPow(u, null, null);
   const fmt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   const stH = sts.length ? sts.map(([k, p, c]) => { const t = ST[k]; return t ? `<li><b style="color:${t.c}">${t.n}</b> 威力${p}/回数${c}<br><span>${esc(t.d || '')}</span></li>` : ''; }).join('') : '<li style="list-style:none;margin-left:-16px">なし</li>';
-  const tg = s => { const t = s.dtarget || s.target; if (!t) return s.skill && (s.skill.kind === 'atk' || s.skill.ego) ? '未設定' : '—'; const tu = B.U(t.u); if (!tu) return '—'; if (tu.id === u.id) return '自身'; const n = B.side('E').indexOf(tu) + 1, ts = t.s != null && tu.slots[t.s] && tu.slots[t.s].skill; return tu.isAlly ? tu.name : `敵${n}${ts ? '「' + esc(ts.n) + '」' : ''}`; };
+  const tg = s => { if (s.skill && s.skill.kind === 'guard') return 'バリアを張る'; if (s.skill && isDefSk(s.skill) && !(s.dtarget && B.dtPending(s))) return '最初の被弾に使う'; const t = s.dtarget || s.target; if (!t) return s.skill && (s.skill.kind === 'atk' || s.skill.ego) ? '未設定' : '—'; const tu = B.U(t.u); if (!tu) return '—'; if (tu.id === u.id) return '自身'; const n = B.side('E').indexOf(tu) + 1, ts = t.s != null && tu.slots[t.s] && tu.slots[t.s].skill; return tu.isAlly ? tu.name : `敵${n}${ts ? '「' + esc(ts.n) + '」' : ''}`; };
   const slH = u.slots.length ? u.slots.map(s => s.skill ? `<li><b>${esc(s.skill.n)}</b> <small>${kindName(s.skill)} / 速度${s.spd} / ${tg(s)}${s.used ? ' / 使用済み' : s.canceled ? ' / 中断' : ''}</small></li>` : '').join('') : '<li style="list-style:none;margin-left:-16px">このターンの行動なし</li>';
   const ps = (u.pass || []).map(k => PASS[k] ? `<li><b>${esc(PASS[k].n)}</b> <span>${esc(PASS[k].d || '')}</span></li>` : '').join('');
   const extra = [u.perm.regen ? `毎ターンHP${Math.round(u.perm.regen * 1000) / 10}%回復` : '', u.perm.spGuard ? `SP減少を${Math.round(Math.min(.8, u.perm.spGuard) * 100)}%軽減` : ''].filter(Boolean).join(' / ');
   modal(`<div class="ainf" style="--sin:${sc.c}">
     <div class="hd"><canvas width="96" height="96" data-pk="${u.ik}" data-m="face"></canvas><div class="bars">
       <h3 style="margin:0">${esc(u.name)} <small style="color:var(--dim);font-size:12px">${esc(u.ident || '')} / Lv${u.lv} / 同調${u.sync}</small></h3>
-      <div class="bar hp"><i style="width:${clamp(hp / u.maxHp * 100, 0, 100)}%"></i><span>HP ${hp} / ${u.maxHp}(${Math.round(hp / u.maxHp * 100)}%)</span></div>
+      <div class="bar hp"><i style="width:${clamp(hp / u.maxHp * 100, 0, 100)}%"></i>${bar > 0 ? `<i class="b" style="width:${clamp(bar / u.maxHp * 100, 0, 100)}%"></i>` : ''}<span>HP ${hp} / ${u.maxHp}(${Math.round(hp / u.maxHp * 100)}%)${bar > 0 ? ` / バリア ${bar}` : ''}</span></div>
       <div class="bar sp"><i class="${sp < 0 ? 'neg' : ''}" style="left:${sp >= 0 ? 50 : 50 + sp / 45 * 50}%;width:${Math.abs(sp) / 45 * 50}%"></i><span>SP ${sp}${panic > 0 ? '(パニック)' : ''}</span></div>
     </div></div>
     <div class="state ${stag > 0 ? 'bad' : ''}${panic > 0 ? ' pan' : ''}">${panic > 0 ? `<b>パニック中</b>(${turnTxt(panic)}・操作不能)<br>` : ''}${stagTxt}</div>

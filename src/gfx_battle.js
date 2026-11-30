@@ -65,7 +65,7 @@ class BattleView {
     const z = REST_Z;
     return {
       u, x, y, hx: x, hy: y, ox: 0, oy: 0, sc, face, t0: Math.random() * 10, mv: null, bl: null, cur: null, expr: 'n', exprT: 0, flash: 0, kneel: 0, alpha: 1, dead: false, glow: 0, d: null,
-      frOv: null, frUntil: 0, hpv: u.hp, hpg: u.hp, spv: u.sp, jy: 0, lean: 0, sq: 0, hh, ghostOn: false, gT: 0, ghosts: [], trail: [], trailCol: '#fff', auraT: 0, die: 0, dizzy: 0, hitT: 0,
+      frOv: null, frUntil: 0, hpv: u.hp, hpg: u.hp, spv: u.sp, barv: 0, jy: 0, lean: 0, sq: 0, hh, ghostOn: false, gT: 0, ghosts: [], trail: [], trailCol: '#fff', auraT: 0, die: 0, dizzy: 0, hitT: 0,
       sp: { x: 0, vx: 0, y: 0, vy: 0, r: 0, vr: 0, s: 0, vs: 0 },
       /* 画面座標(待機カメラ時)。UIオーバーレイ用 */
       px: (x - REST_X) * z + BW / 2, py: (y - REST_Y) * z + BH / 2, ph: hh * z, pw: Math.max(96, 250 * sc * z)
@@ -139,6 +139,7 @@ class BattleView {
       const d = v.d; if (!d) continue;
       const kk = 1 - Math.pow(.0008, dt); v.hpv += (d.hp - v.hpv) * kk * 1.4; v.spv += (d.sp - v.spv) * kk;
       if (Math.abs(v.hpv - d.hp) < .4) v.hpv = d.hp;
+      { const tb = d.bar || 0; v.barv += (tb - v.barv) * kk * 1.4; if (Math.abs(v.barv - tb) < .4) v.barv = tb; }
       if (v.hpg < v.hpv) v.hpg = v.hpv; else v.hpg += (v.hpv - v.hpg) * Math.min(1, dt * 2.2);
       v.dizzy += dt * (d.stag > 0 ? 1 : 0);
       // 現在の体の動き・軌跡・残像
@@ -205,7 +206,7 @@ class BattleView {
   }
   slashFx(x, y, type, col, dir, big) { /* 互換用 */ this.hitFx(x, y, type, col, dir, big, 0); }
   num(vu, text, col, size, o) { o = o || {}; this.addFx({ k: 'num', x: vu.x + vu.sp.x * .5 + (o.dx || (Math.random() - .5) * 40), y: vu.y - vu.hh * (o.h || .62) + (o.dy || 0), text, col, size, dur: o.dur || 1.0, sub: o.sub, subc: o.subc, crit: o.crit, stroke: o.stroke || '#10060c' }); }
-  coinPop(vu, heads, sin) { this.addFx({ k: 'coin', x: vu.x + vu.sp.x, y: vu.y - vu.hh - 22, heads, col: SIN[sin] ? SIN[sin].c : '#ffd479', dur: .8 }); }
+  coinPop(vu, heads, sin, dx) { this.addFx({ k: 'coin', x: vu.x + vu.sp.x + (dx || 0), y: vu.y - vu.hh - 22, heads, col: SIN[sin] ? SIN[sin].c : '#ffd479', dur: .8 }); }
   banner(text, col, dur, sub) { this.banners.push({ text, col: col || '#ffd479', dur: (dur || 1.2), age: 0, sub }); }
   kick(x, y, z) { this.cam.kx += x; this.cam.ky += y; this.cam.pz += z || 0; }
   kickShake(mag, ang) { this.shakeV = Math.max(this.shakeV, mag); this.shakeA = ang || 0; }
@@ -231,12 +232,14 @@ class BattleView {
       case 'res': { this.syncEv(ev); await this.wait(0); break; }
       case 'dot': {
         this.syncEv(ev); const v = this.vus[ev.u]; const c = ev.k === 'burn' ? '#ff8a3d' : ev.k === 'bleed' ? '#ff4d6a' : ev.k === 'burst' ? '#c9b8ff' : '#ff9ac0';
-        this.num(v, ev.v, c, 26, { h: .6, sub: ev.k === 'burn' ? '灼熱' : ev.k === 'bleed' ? '出血' : ev.k === 'burst' ? '振動爆発' : '', subc: c });
-        v.flash = .6; this.burst(v.x + v.sp.x, v.y - v.hh * .5, c, 12, 150); this.kickShake(5, Math.random() * TAU); v.sp.vs -= 2.4; v.sp.vr -= 2;
-        if (ev.k === 'burn') this.spark(v.x, v.y - v.hh * .4, '#ffb347', 14, { jx: 50, vy: -140, life: .7, size: 4, g: -60, shape: 'ember' });
-        if (ev.k === 'bleed') this.spark(v.x, v.y - v.hh * .5, '#e0314b', 12, { speed: 150, life: .8, size: 3.4, g: 460, shape: 'drop' });
-        if (ev.k === 'burst') { this.ring(v.x, v.y - v.hh * .5, c, 120, .5); this.star(v.x, v.y - v.hh * .5, 90, c, .4); }
-        this.sfx(ev.k === 'burst' ? 'burst' : 'dot'); await this.wait(220); break;
+        if (ev.v > 0) this.num(v, ev.v, c, 26, { h: .6, sub: ev.k === 'burn' ? '灼熱' : ev.k === 'bleed' ? '出血' : ev.k === 'burst' ? '振動爆発' : '', subc: c });
+        if (ev.ab > 0) { this.num(v, '防壁 ' + (ev.v > 0 ? '-' : '') + ev.ab, '#9fd0ff', ev.v > 0 ? 14 : 22, { h: .6, dy: ev.v > 0 ? 28 : 0 }); this.ring(v.x, v.y - v.hh * .5, '#9fd0ff', 80, .35); }
+        if (ev.bb) { this.addFx({ k: 'tag', x: v.x + v.sp.x, y: v.y - v.hh - 34, text: 'バリア破壊!', col: '#ffffff', dur: 1.0 }); this.sfx('shieldBreak'); }
+        if (ev.v > 0) { v.flash = .6; this.burst(v.x + v.sp.x, v.y - v.hh * .5, c, 12, 150); this.kickShake(5, Math.random() * TAU); v.sp.vs -= 2.4; v.sp.vr -= 2;
+          if (ev.k === 'burn') this.spark(v.x, v.y - v.hh * .4, '#ffb347', 14, { jx: 50, vy: -140, life: .7, size: 4, g: -60, shape: 'ember' });
+          if (ev.k === 'bleed') this.spark(v.x, v.y - v.hh * .5, '#e0314b', 12, { speed: 150, life: .8, size: 3.4, g: 460, shape: 'drop' });
+          if (ev.k === 'burst') { this.ring(v.x, v.y - v.hh * .5, c, 120, .5); this.star(v.x, v.y - v.hh * .5, 90, c, .4); } }
+        this.sfx(ev.v <= 0 ? 'shieldHit' : ev.k === 'burst' ? 'burst' : 'dot'); await this.wait(220); break;
       }
       case 'ego': await this.cutin(ev); break;
       case 'clash': await this.beginClash(ev); break;
@@ -246,6 +249,8 @@ class BattleView {
       case 'coin': await this.coinHit(ev); break;
       case 'atkEnd': await this.endAttack(ev); break;
       case 'fizzle': { await this.wait(30); break; }
+      case 'guard': await this.guardFx(ev); break;
+      case 'react': await this.reactFx(ev); break;
       case 'stagger': await this.stagger(ev); break;
       case 'die': await this.die(ev); break;
       case 'panic': await this.panic(ev); break;
@@ -417,6 +422,7 @@ class BattleView {
     const sk = at.sk, ci = ev.ci == null ? at.n : ev.ci, nC = sk ? sk.nC : 1; at.n++;
     const col = SIN[ev.sin] ? SIN[ev.sin].c : '#ffffff';
     this.coinPop(src, ev.flip, ev.sin);
+    { const fe = ev.fe || (ev.ef && ev.ef.fe); if (fe) fe.forEach((f, i, a) => this.coinPop(dst, f, dst.u.sinc || ev.sin, (i - (a.length - 1) / 2) * 26)); }   /* 回避側のコイン */
     let def;
     if (isImgUnit(src.u)) { def = imgSkillDef(src.u.look, sk, ci, nC, at.seed); src.glow = .9; }
     else if (src.u.isAlly) { const kind = sk && ['guard', 'evade', 'counter'].includes(sk.kind) ? sk.kind : null; def = SWING[pickSwing(src.u.look.w, ev.type, ci, nC, at.seed, kind)]; src.glow = .9; }
@@ -443,23 +449,37 @@ class BattleView {
   }
   /* 命中の総合演出 */
   impact(src, dst, ev, def, big, col) {
-    if (ev.miss) { dst.sp.vx += (src.hx < dst.hx ? 1 : -1) * 260; dst.sp.vr += .6; this.num(dst, '見切り', '#bfe3ff', 26, { sub: '無効', subc: '#bfe3ff' }); this.ring(dst.x, dst.y - dst.hh * .5, '#bfe3ff', 70, .3); return; }
-    const dir = src.hx < dst.hx ? 1 : -1, heavy = !!def.heavy || big;
+    if (ev.miss) {
+      const evd = ev.miss === 2;
+      dst.sp.vx += (src.hx < dst.hx ? 1 : -1) * (evd ? 420 : 260); dst.sp.vr += .6; if (evd) dst.sp.vy -= 150;
+      this.num(dst, evd ? '回避' : '見切り', '#bfe3ff', 26, { sub: evd ? `威力 ${ev.pe}≧${ev.power}` : '無効', subc: '#bfe3ff' }); this.ring(dst.x, dst.y - dst.hh * .5, '#bfe3ff', 70, .3);
+      if (evd) { this.spark(dst.x, dst.y - dst.hh * .5, '#bfe3ff', 10, { jx: 60, vy: -60, life: .5, size: 3, shape: 'streak' }); this.sfx('dodge'); }
+      return;
+    }
+    const full = (ev.ab || 0) > 0 && !ev.dmg && !ev.extra;   /* バリアが全て吸収した */
+    const dir = src.hx < dst.hx ? 1 : -1, heavy = (!!def.heavy || big) && !full;
     const px = dst.x + dst.sp.x * .3, py = dst.y - dst.hh * (.5 + Math.random() * .1);
     const ang0 = def.ang != null ? def.ang : 0, ang = dir > 0 ? ang0 : Math.PI - ang0;
     this.hitFx(px, py, ev.type, col, dir, heavy, ang);
     this.skillFx(src, ev, px, py, col, dir, heavy, ang, dst.y);
-    this.sinFx(px, py, ev.sin, big, dir, dst.y);
-    this.react(dst, dir, big, ev.type, def);
-    this.kick(dir * (heavy ? 14 : 6), heavy ? -3 : -1, heavy ? .035 : .012); this.kickShake(heavy ? 13 : 7, ang);
-    this.hold = heavy ? 105 : 42; this.flash = Math.max(this.flash, big ? .2 : .06); if (big) this.chroma = .6;
+    this.sinFx(px, py, ev.sin, big && !full, dir, dst.y);
+    if (full) { dst.sp.vx += dir * 110; dst.flash = .3; this.ring(px, py, '#9fd0ff', 100, .4); this.star(px, py, 90, '#bfe4ff', .3); }
+    else this.react(dst, dir, big, ev.type, def);
+    this.kick(dir * (full ? 3 : heavy ? 14 : 6), heavy ? -3 : -1, heavy ? .035 : .012); this.kickShake(full ? 4 : heavy ? 13 : 7, ang);
+    this.hold = heavy ? 105 : 42; this.flash = Math.max(this.flash, big && !full ? .2 : .06); if (big && !full) this.chroma = .6;
     if (heavy) { this.speed = 1; this.spx = w2sx(px, this.cam, this.cam.z); this.spy = w2sy(py, this.cam, this.cam.z); }
-    if (dst.u.isAlly) this.hurt = Math.min(1, this.hurt + (big ? .8 : .45));
+    if (dst.u.isAlly && !full) this.hurt = Math.min(1, this.hurt + (big ? .8 : .45));
     const T = RES_TIER.find(t => t.k === ev.tier) || RES_TIER[2];
     const sz = 24 + Math.min(26, ev.dmg / 9) + (ev.tier === 'F' ? 8 : ev.tier === 'W' ? 4 : ev.tier === 'I' ? -4 : 0);
-    this.num(dst, ev.dmg, ev.crit ? '#ffe34a' : T.c, sz, { sub: ev.crit ? 'CRITICAL' : ev.tier === 'F' ? '致命' : ev.tier === 'W' ? '弱点' : ev.tier === 'I' ? '耐性' : '', subc: ev.crit ? '#ffe34a' : T.c, dx: (Math.random() - .5) * 50, crit: ev.crit });
-    if (ev.extra) this.num(dst, '+' + ev.extra, ev.dmg ? '#ff5fa2' : '#fff', 18, { dy: 28, sub: '亀裂', subc: '#ff5fa2' });
-    this.sfx(ev.type === 'pierce' ? 'pierce' : ev.type === 'blunt' ? 'blunt' : 'slash', { big, heads: ev.flip });
+    if (full) this.num(dst, '防壁 ' + ev.ab, '#9fd0ff', 24, { sub: '吸収', subc: '#bfe4ff', dx: (Math.random() - .5) * 40 });
+    else {
+      this.num(dst, ev.dmg, ev.crit ? '#ffe34a' : T.c, sz, { sub: ev.crit ? 'CRITICAL' : ev.tier === 'F' ? '致命' : ev.tier === 'W' ? '弱点' : ev.tier === 'I' ? '耐性' : '', subc: ev.crit ? '#ffe34a' : T.c, dx: (Math.random() - .5) * 50, crit: ev.crit });
+      if (ev.ab > 0) this.num(dst, '防壁 -' + ev.ab, '#9fd0ff', 14, { dy: 30 });
+      if (ev.extra) this.num(dst, '+' + ev.extra, ev.dmg ? '#ff5fa2' : '#fff', 18, { dy: 28, sub: '亀裂', subc: '#ff5fa2' });
+    }
+    if (ev.bb) { this.addFx({ k: 'tag', x: dst.x + dst.sp.x, y: dst.y - dst.hh - 34, text: 'バリア破壊!', col: '#ffffff', dur: 1.0 }); this.burst(px, py, '#9fd0ff', 18, 300, { shape: 'shard' }); this.ring(dst.x, dst.y - dst.hh * .5, '#ffffff', 140, .45); this.sfx('shieldBreak'); }
+    if (ev.ef) this.num(dst, '回避失敗', '#ffc0c0', 15, { dy: -32, sub: `威力 ${ev.ef.pe}<${ev.power}`, subc: '#ffc0c0' });
+    if (full) this.sfx('shieldHit'); else this.sfx(ev.type === 'pierce' ? 'pierce' : ev.type === 'blunt' ? 'blunt' : 'slash', { big, heads: ev.flip });
   }
   /* 被弾リアクション(スプリングで弾む) */
   react(dst, dir, big, type, def) {
@@ -572,6 +592,22 @@ class BattleView {
     const list = [at.a, at.b].filter(Boolean);
     await Promise.all(list.map(v => this.home(v, 240)));
     this.att = null; this.camReset(); await this.wait(80);
+  }
+  /* ---------- 防御・回避・反撃 ---------- */
+  async guardFx(ev) {
+    this.syncEv(ev); const v = this.vus[ev.u]; if (!v) return;
+    const x = v.x + v.sp.x, y = v.y - v.hh * .5, col = SIN[ev.sin] ? SIN[ev.sin].c : '#9fd0ff';
+    this.addFx({ k: 'tag', x, y: v.y - v.hh - 34, text: '防御', col: '#9fd0ff', dur: 1.1 });
+    (ev.fe || []).forEach((f, i, a) => this.coinPop(v, f, ev.sin, (i - (a.length - 1) / 2) * 26));
+    this.num(v, 'バリア +' + ev.v, '#9fd0ff', 22, { h: .8, sub: '威力 ' + ev.power, subc: '#bfe4ff' });
+    this.ring(x, y, '#9fd0ff', 130, .6); this.ring(x, y, col, 90, .4); this.star(x, y, 120, '#bfe4ff', .35);
+    this.addFx({ k: 'shield', x, y, dur: .9 });
+    this.sfx('shield'); await this.wait(460);
+  }
+  async reactFx(ev) {
+    this.syncEv(ev); const v = this.vus[ev.u]; if (!v) return;
+    this.addFx({ k: 'tag', x: v.x + v.sp.x, y: v.y - v.hh - 34, text: ev.k === 'evade' ? '回避' : '反撃', col: ev.k === 'evade' ? '#bfe3ff' : '#ffb347', dur: .9 });
+    this.ring(v.x, v.y - v.hh * .5, ev.k === 'evade' ? '#bfe3ff' : '#ffb347', 80, .35); await this.wait(120);
   }
   /* ---------- 混乱 ---------- */
   async stagger(ev) {

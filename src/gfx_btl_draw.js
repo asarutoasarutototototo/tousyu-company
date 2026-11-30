@@ -141,6 +141,13 @@ class BattleViewDraw {
     if (u.isAlly) { g.addColorStop(0, '#2a9d8f'); g.addColorStop(1, '#7ee08a'); } else { g.addColorStop(0, '#a01a34'); g.addColorStop(1, '#ff7a4a'); }
     c.fillStyle = g; c.fillRect(x, y, w * f, h);
     c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x, y, w * f, h * .38);
+    // バリア: HPバーの下側に水色の帯(バリアが残っている間、HPへのダメージは無効)
+    const bv = v.barv || 0;
+    if (bv > .5) {
+      const bw = clamp(bv / mx, 0, 1) * w, g2 = c.createLinearGradient(0, y, 0, y + h); g2.addColorStop(0, 'rgba(225,246,255,.96)'); g2.addColorStop(1, 'rgba(84,166,236,.96)');
+      c.fillStyle = 'rgba(160,215,255,.3)'; c.fillRect(x, y, bw, h * .56); c.fillStyle = g2; c.fillRect(x, y + h * .56, bw, h * .44);
+      c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x, y + h * .56, bw, 1.4); c.fillRect(x + bw - 1.5, y - 1, 1.5, h + 2);
+    }
     // 混乱ゾーン(最後の混乱線より下は常に色が変わる) と 次の混乱線までの"削る区間"
     const nx = u.thr[ti];
     if (nx != null && f > nx) {
@@ -160,9 +167,11 @@ class BattleViewDraw {
     });
     if (o.num) {
       const hp = Math.ceil(v.hpv); c.save(); c.font = FONT(700, h >= 14 ? 11.5 : 10.5); c.textAlign = 'center';
-      const s = `${hp}`, sub = ` / ${mx}`; const w1 = c.measureText(s).width; c.font = FONT(500, 9.5); const w2 = c.measureText(sub).width, tx = x + w / 2 - (w1 + w2) / 2;
+      const s = `${hp}`, sub = ` / ${mx}`, bs = bv > .5 ? ` +${Math.ceil(bv)}` : ''; const w1 = c.measureText(s).width; c.font = FONT(500, 9.5); const w2 = c.measureText(sub).width, w3 = bs ? c.measureText(bs).width : 0, tx = x + w / 2 - (w1 + w2 + w3) / 2;
       c.textAlign = 'left'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = '#08060e'; c.font = FONT(700, h >= 14 ? 11.5 : 10.5); c.strokeText(s, tx, y + h - 2.6); c.fillStyle = '#ffffff'; c.fillText(s, tx, y + h - 2.6);
-      c.font = FONT(500, 9.5); c.strokeText(sub, tx + w1, y + h - 2.6); c.fillStyle = '#d8d0e8'; c.fillText(sub, tx + w1, y + h - 2.6); c.restore();
+      c.font = FONT(500, 9.5); c.strokeText(sub, tx + w1, y + h - 2.6); c.fillStyle = '#d8d0e8'; c.fillText(sub, tx + w1, y + h - 2.6);
+      if (bs) { c.font = FONT(700, 10); c.strokeText(bs, tx + w1 + w2, y + h - 2.6); c.fillStyle = '#9fd8ff'; c.fillText(bs, tx + w1 + w2, y + h - 2.6); }
+      c.restore();
     }
   }
   stagLabel(c, x, y) { const a = .75 + .25 * Math.sin(this.t * 10); c.save(); c.font = FONT2(17); c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = '#2a0a0a'; c.strokeText('混乱', x, y); c.fillStyle = `rgba(255,214,110,${a})`; c.fillText('混乱', x, y); c.restore(); }
@@ -216,6 +225,15 @@ class BattleViewDraw {
           if (f.kind === 'note') { c.fillStyle = '#ffffff'; c.font = FONT(700, 34); c.textAlign = 'center'; c.shadowColor = f.col; c.shadowBlur = 14; c.fillText(f.pp < .5 ? '♪' : '♫', x, y + 10); for (let i = 1; i < 4; i++) { c.globalAlpha = .6 / i; c.strokeStyle = f.col; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 14 + i * 12 + f.pp * 18, -.9, .9); c.stroke(); } }
           else { glowDot(c, x, y, 40, f.col, .9); c.globalCompositeOperation = 'source-over'; gear(c, x, y, 13, 8, 5, '#c9a24a', '#fff0b0'); }
           c.restore(); break;
+        }
+        case 'shield': {   // 防御: 半透明のドームが広がる
+          const e = ease.out(Math.min(1, p * 3)), a = p < .55 ? 1 : 1 - (p - .55) / .45, R = 150 * (.55 + .45 * e);
+          c.save(); c.translate(f.x, f.y); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * .7;
+          const g = c.createRadialGradient(0, 0, R * .5, 0, 0, R); g.addColorStop(0, 'rgba(120,200,255,0)'); g.addColorStop(.85, 'rgba(150,215,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,.9)');
+          c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, R * .78, R, 0, 0, TAU); c.fill();
+          c.globalAlpha = a * .8; c.strokeStyle = 'rgba(215,242,255,.95)'; c.lineWidth = 2;
+          for (let i = 0; i < 6; i++) { const an = i * TAU / 6 + p * .9; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(an) * R * .78, Math.sin(an) * R); c.stroke(); }
+          c.beginPath(); c.ellipse(0, 0, R * .78, R, 0, 0, TAU); c.stroke(); c.restore(); break;
         }
         case 'glass': { const e = ease.out(Math.min(1, p * 3.2)), a = p < .5 ? 1 : 1 - (p - .5) / .5; c.save(); c.translate(f.x, f.y); c.lineCap = 'round'; c.globalAlpha = a; f.a.forEach((r, i) => { let x = 0, y = 0, an = r[0]; const L = 340 * r[1] * e, n = 6; c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); for (let j = 1; j <= n; j++) { an += Math.sin(i * 7.1 + j * 2.3) * .28; x += Math.cos(an) * L / n; y += Math.sin(an) * L / n; c.lineTo(x, y); } c.stroke(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = rgba(f.col, .6); c.lineWidth = 5; c.stroke(); c.globalCompositeOperation = 'source-over'; }); c.restore(); break; }
         case 'num': {
@@ -294,6 +312,7 @@ class BattleViewDraw {
     // 混乱線のラベル
     u.thr.forEach((th, i) => { if (i < ti) return; const X = x + w * th, next = i === ti; outText(c, `混乱 ${Math.round(th * 100)}%`, X, y + 40, 11, next ? '#ffd479' : '#e8e0f4', { lw: 3.4 }); });
     const nx = u.thr[ti]; if (nx != null && d.stag <= 0) outText(c, `混乱まで ${Math.max(0, Math.ceil(v.hpv - u.maxHp * nx)).toLocaleString()}`, x, y + 40, 12, '#ffd479', { al: 'left', lw: 3.4 });
+    if ((v.barv || 0) > .5) outText(c, `防壁 ${Math.ceil(v.barv).toLocaleString()}`, x + w, y + 40, 13, '#9fd8ff', { al: 'right', lw: 3.4 });
     if (d.stag > 0) this.stagLabel(c, BW / 2, y + 56);
     d.st.forEach((s, i) => { const ss = ST[s[0]], ix = x + 10 + i * 30, iy = y + 66; c.fillStyle = rgba(ss.c, .95); c.beginPath(); c.arc(ix, iy, 11, 0, TAU); c.fill(); c.strokeStyle = '#08060e'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#10060c'; c.font = FONT(700, 12); c.textAlign = 'center'; c.fillText(ss.g, ix, iy + 4); outText(c, s[1], ix + 10, iy + 17, 11, '#fff', { lw: 3 }); });
     c.restore();

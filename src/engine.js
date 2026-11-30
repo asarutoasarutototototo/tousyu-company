@@ -6,9 +6,12 @@
 const BAL = {
   kA: 2.6, kE: 5.0, hpLvA: .08, hpLvE: .11, pwLvA: .065, pwLvE: .075,
   stag: 2, mastDmgMax: 50, mastPowMax: 3, spHit: 18, burn: 4, bleed: 2, rupt: 2, tremor: 6, crit: 1.5,
-  roundSp: 2, roundLose: 1, panicSp: -45, spMax: 45
+  roundSp: 2, roundLose: 1, panicSp: -45, spMax: 45,
+  guardMul: 3.5, barCap: .6, ctrMul: 1.3   /* 防御: バリア=コイン威力×攻撃係数×guardMul(最大HPの barCap まで) / 反撃: 与ダメージ×ctrMul */
 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+/* 防御系スキル(回避・防御・反撃)か。これらは合戦(マッチ)に参加しない */
+const isDefSk = sk => !!sk && sk.kind !== 'atk' && !sk.ego;
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 function emptyPerm() { return { hp: 0, dmg: 0, def: 0, heads: 0, clash: 0, spStart: 0, regen: 0, resAll: 0, res: {}, spGuard: 0, spd: 0 }; }
@@ -37,7 +40,7 @@ function makeAlly(sid, identKey, lv, sync, perm, st, mast) {
     side: 'A', sid, ik: identKey, key: identKey, name: sd.n, ident: id.n, lv, sync: sync || 1, tier: id.tier,
     maxHp, hp: maxHp, sp: 0, spd: [sd.spd[0], sd.spd[1] + (id.tier === 3 ? 1 : 0)], slotsN: id.slots,
     thr: [.3], thrIdx: 0, stag: 0, panic: 0, st: {}, kit: id.kit, ego: EGOS[sid], pass: (Array.isArray(id.pass) ? id.pass : [id.pass]).filter((p, i, a) => (sync || 1) >= passReqSync(i, a.length)), perm, mods: {},
-    look: id.look, sinc: id.sin, type: id.type, alive: true, slots: [], bound: false, boundNext: false, rt: Object.assign({}, sd.rt || {}), rs: {}, isAlly: true, mast: mast || {}, cb: 0
+    look: id.look, sinc: id.sin, type: id.type, alive: true, slots: [], bound: false, boundNext: false, rt: Object.assign({}, sd.rt || {}), rs: {}, isAlly: true, mast: mast || {}, cb: 0, bar: 0
   };
   if (st) { u.hp = clamp(Math.round(st.hpFrac * maxHp), st.hpFrac > 0 ? 1 : 0, maxHp); u.sp = st.sp || 0; if (u.hp <= 0) u.alive = false; }
   else u.sp = clamp(perm.spStart, -45, 45);
@@ -49,7 +52,7 @@ function makeEnemy(key, lv, hpMul) {
   return {
     side: 'E', key, art: d.art, name: d.n, lv, boss: !!d.boss, sc: d.sc || 1, pal: d.pal || null, maxHp, hp: maxHp, sp: 0,
     spd: d.spd, slotsN: d.slots, thr: d.thr.slice(), thrIdx: 0, stag: 0, panic: 0, st: {}, skills: d.skills, pass: (d.pass || []).slice(),
-    perm: emptyPerm(), mods: {}, rt: d.rt, rs: d.rs, alive: true, slots: [], bound: false, boundNext: false, isAlly: false
+    perm: emptyPerm(), mods: {}, rt: d.rt, rs: d.rs, alive: true, slots: [], bound: false, boundNext: false, isAlly: false, bar: 0
   };
 }
 
@@ -73,7 +76,7 @@ class Battle {
   alive(s) { return this.units.filter(u => u.side === s && u.alive); }
   foes(u) { return this.alive(u.side === 'A' ? 'E' : 'A'); }
   friends(u) { return this.alive(u.side); }
-  snap(u) { return { hp: u.hp, sp: u.sp, stag: u.stag, panic: u.panic, ti: u.thrIdx, alive: u.alive, st: Object.keys(u.st).map(k => [k, u.st[k].p, u.st[k].c]) }; }
+  snap(u) { return { hp: u.hp, sp: u.sp, bar: Math.round(u.bar || 0), stag: u.stag, panic: u.panic, ti: u.thrIdx, alive: u.alive, st: Object.keys(u.st).map(k => [k, u.st[k].p, u.st[k].c]) }; }
   push(e) { e.S = this.units.map(u => this.snap(u)); e.R = Object.assign({}, this.res); this.ev.push(e); return e; }
   ref(a) { return { u: a.u.id, s: a.slot.i }; }
 
@@ -212,14 +215,31 @@ class Battle {
     const dmg = Math.max(1, (tm < 1 ? Math.floor(raw) : Math.round(raw)));
     return { dmg, crit, tier: resTier(tm * sm) };
   }
+  /* HPダメージの適用。バリアが先に削られる(bypass=true なら貫通)。戻り値 {hp: 実際に減ったHP, ab: バリアが吸収した量, bb: バリアが割れたか} */
+  takeHp(t, dmg, bypass) {
+    let ab = 0, bb = false;
+    if (!bypass && t.bar > 0 && dmg > 0) { ab = Math.min(t.bar, dmg); t.bar -= ab; if (t.bar <= 0) { t.bar = 0; bb = true; } }
+    const hp = dmg - ab; t.hp = Math.max(0, t.hp - hp);
+    return { hp, ab, bb };
+  }
+  /* バリアが初めてダメージを吸収したら『防御成功』(成功時の効果・SP回復・パッシブ) */
+  barPing(t, ab) {
+    if (!(ab > 0) || !t.barNew || !t.alive) return;
+    t.barNew = false; const sk = t.barSk;
+    if (sk) for (const f of sk.fx) if (f.t === 'win') this.applyFx(f, t, null, null, sk);
+    this.pop(t, '防御成功', '#9fd0ff'); this.adjSp(t, 6);
+    this.fireHook(t, 'defWin', {});
+  }
   dealRaw(t, dmg, src, info) {
     if (!t.alive) return 0;
     if (t.stag > 0) dmg *= BAL.stag;   /* 混乱中は継続ダメージも2倍 */
-    dmg = Math.max(1, Math.round(dmg)); t.hp = Math.max(0, t.hp - dmg);
-    if (src && src.isAlly !== t.isAlly) { this.stat.dmg += dmg; src.dealt = (src.dealt || 0) + dmg; } else if (t.isAlly) this.stat.taken += dmg;
-    this.push({ t: 'dot', u: t.id, v: dmg, k: info && info.k });
-    if (t.hp <= 0) this.kill(t, src); else this.checkStagger(t, src);
-    return dmg;
+    dmg = Math.max(1, Math.round(dmg));
+    const r = this.takeHp(t, dmg, info && info.k === 'frenzy');   /* 狂熱の自傷だけはバリアを貫通 */
+    if (src && src.isAlly !== t.isAlly) { this.stat.dmg += r.hp; src.dealt = (src.dealt || 0) + r.hp; } else if (t.isAlly) this.stat.taken += r.hp;
+    this.push({ t: 'dot', u: t.id, v: r.hp, ab: r.ab, bb: r.bb ? 1 : 0, k: info && info.k });
+    this.barPing(t, r.ab);
+    if (t.hp <= 0) this.kill(t, src); else if (r.hp > 0) this.checkStagger(t, src);
+    return r.hp;
   }
   /* 混乱: HPが閾値以下になると発動。そのターンの残りと次のターンだけ続く(stag=2 → ターン終了ごとに-1)。
      一度に跨いだ閾値や、混乱中に跨いだ閾値はまとめて消費し、回復直後に連続で混乱しないようにする。 */
@@ -236,7 +256,7 @@ class Battle {
   }
   kill(u, killer) {
     if (!u.alive) return;
-    u.alive = false; u.hp = 0; u.slots.forEach(s => { s.canceled = true; });
+    u.alive = false; u.hp = 0; u.bar = 0; u.slots.forEach(s => { s.canceled = true; });
     this.push({ t: 'die', u: u.id });
     if (u.isAlly) this.friends(u).forEach(a => { this.adjSp(a, -6); this.fireHook(a, 'allyDown', {}); });
     else { this.alive('A').forEach(a => this.adjSp(a, 3)); if (killer && killer.alive) this.fireHook(killer, 'kill', { tgt: u }); }
@@ -255,27 +275,30 @@ class Battle {
     if (tu.st.mikiri && this.r() < Math.min(.5, tu.st.mikiri.p * .06)) {
       const mk = tu.st.mikiri; mk.c--; if (mk.c <= 0) delete tu.st.mikiri;
       this.push({ t: 'coin', src: u.id, dst: tu.id, flip, power, dmg: 0, extra: 0, crit: false, tier: 'N', miss: 1, ci, sk: sk.n, sin: sk.sin, type: sk.type });
-      return false;
+      return 'miss';
     }
     const c = this.calcDamage(u, tu, sk, power, o);
-    let dmg = c.dmg;
-    tu.hp = Math.max(0, tu.hp - dmg);
+    const r1 = this.takeHp(tu, c.dmg), dmg = r1.hp; let ab = r1.ab, bb = r1.bb;   /* バリアが先にダメージを吸収する */
     if (tu.isAlly) this.stat.taken += dmg; else { this.stat.dmg += dmg; u.dealt = (u.dealt || 0) + dmg; }
     let extra = 0;
-    if (tu.st.rupture && tu.hp > 0) { extra = Math.round(tu.st.rupture.p * BAL.rupt * lvMA(u.lv) / 1.3 * (tu.stag > 0 ? BAL.stag : 1)); tu.st.rupture.c--; if (tu.st.rupture.c <= 0) delete tu.st.rupture; tu.hp = Math.max(0, tu.hp - extra); }
+    if (tu.st.rupture && tu.hp > 0) {
+      const ex = Math.round(tu.st.rupture.p * BAL.rupt * lvMA(u.lv) / 1.3 * (tu.stag > 0 ? BAL.stag : 1)); tu.st.rupture.c--; if (tu.st.rupture.c <= 0) delete tu.st.rupture;
+      const r2 = this.takeHp(tu, ex); extra = r2.hp; ab += r2.ab; bb = bb || r2.bb;
+    }
+    const took = dmg + extra > 0;   /* 実際にHPが減ったか(バリアに全て吸収されたら false) */
     let spLoss = 0;
-    if (tu.isAlly && tu.panic === 0) { spLoss = Math.max(1, Math.round((dmg + extra) / tu.maxHp * BAL.spHit)); }
+    if (tu.isAlly && tu.panic === 0 && took) { spLoss = Math.max(1, Math.round((dmg + extra) / tu.maxHp * BAL.spHit)); }
     if (tu.st.sink) { spLoss += tu.st.sink.p; tu.st.sink.c--; if (tu.st.sink.c <= 0) delete tu.st.sink; }
-    this.push({ t: 'coin', src: u.id, dst: tu.id, flip, power, dmg, extra, crit: c.crit, tier: c.tier.k, ci, sk: sk.n, skk: sk.key, nC: sk.nC, sin: sk.sin, type: sk.type });
+    this.push({ t: 'coin', src: u.id, dst: tu.id, flip, power, dmg, extra, ab, bb: bb ? 1 : 0, ef: o.ef || null, crit: c.crit, tier: c.tier.k, ci, sk: sk.n, skk: sk.key, nC: sk.nC, sin: sk.sin, type: sk.type });
+    this.barPing(tu, ab);
     if (spLoss && tu.alive) this.adjSp(tu, -spLoss);
     if (tu.st.shell) { tu.st.shell.c--; if (tu.st.shell.c <= 0) delete tu.st.shell; }
     if (tu.st.vuln) { tu.st.vuln.c--; if (tu.st.vuln.c <= 0) delete tu.st.vuln; }
     if (u.st.feeble) { u.st.feeble.c--; if (u.st.feeble.c <= 0) delete u.st.feeble; }
     if (u.st.bloodmoon && u.alive) this.heal(u, Math.round((dmg + extra) * Math.min(.3, u.st.bloodmoon.p * .02)));
-    if (tu.st.grit && tu.hp > 0 && u.alive) { const g = tu.st.grit, d = Math.round(g.p * 2.5 * lvMA(tu.lv) / 1.3); g.c--; if (g.c <= 0) delete tu.st.grit; this.dealRaw(u, d, tu, { k: 'thorn' }); }
+    if (took && tu.st.grit && tu.hp > 0 && u.alive) { const g = tu.st.grit, d = Math.round(g.p * 2.5 * lvMA(tu.lv) / 1.3); g.c--; if (g.c <= 0) delete tu.st.grit; this.dealRaw(u, d, tu, { k: 'thorn' }); }
     if (tu.hp <= 0) { this.kill(tu, u); return true; }
-    this.checkStagger(tu, u);
-    this.fireHook(tu, 'damaged', { src: u });
+    if (took) { this.checkStagger(tu, u); this.fireHook(tu, 'damaged', { src: u }); }
     return false;
   }
 
@@ -299,14 +322,100 @@ class Battle {
       this.applyFx(f, u, tu, null, sk);
     }
   }
+  /* ---------- 防御系スキル(回避・防御・反撃): 合戦には参加せず、被弾時/開始時に反応する ---------- */
+  /* 待機中の防御スキルが「まだ来る攻撃」を指定しているか(指定した攻撃が来なくなったら、次の攻撃に使える) */
+  dtPending(ds) {
+    const t = ds.dtarget; if (!t) return false;
+    const au = this.U(t.u), as = au && au.slots[t.s];
+    return !!(au && au.alive && as && as.skill && !as.used && !as.canceled && !(au.stag > 0 && !as.pulled));
+  }
+  /* 狙われた側(tu)に待機中の回避/反撃があれば、この攻撃に対して使う。指定した攻撃を優先し、無指定のものは最初の攻撃に使う */
+  takeReactors(act, tu) {
+    if (!tu.alive || tu.stag > 0 || tu.panic > 0 || tu.isAlly === act.u.isAlly) return null;
+    const sl = act.slot, out = {};
+    const ready = tu.slots.filter(ds => !ds.used && !ds.canceled && ds.skill && (ds.skill.kind === 'evade' || ds.skill.kind === 'counter'));
+    for (const kind of ['evade', 'counter']) {
+      const c = ready.filter(ds => ds.skill.kind === kind);
+      const pick = c.find(ds => ds.dtarget && ds.dtarget.u === act.u.id && ds.dtarget.s === sl.i)
+        || c.filter(ds => !this.dtPending(ds)).sort((a, b) => b.spd - a.spd || a.i - b.i)[0];
+      if (!pick) continue;
+      pick.used = true; this.noteUse(tu, pick); out[kind === 'evade' ? 'ev' : 'ctr'] = pick;
+      this.push({ t: 'react', u: tu.id, i: pick.i, k: kind, sk: pick.skill.n, sin: pick.skill.sin });
+    }
+    return out.ev || out.ctr ? out : null;
+  }
+  /* 回避: 回避スキルのコインを投げ、その威力が相手のコイン威力以上なら、そのコインのダメージを無効化する(失敗なら出目を返す) */
+  tryEvade(rx, u, tu, sk, power, fl, i) {
+    const ds = rx.ev, esk = ds.skill;
+    if (tu.stag > 0 || tu.panic > 0 || !tu.alive) return null;
+    const fe = []; let h = 0;
+    for (let k = 0; k < esk.nC; k++) { const f = this.flip(tu); fe.push(f); if (f) h++; }
+    const pe = esk.base + h * esk.cp + this.clashPow(tu, u, esk);
+    if (pe < power) return { pe, fe };
+    this.push({ t: 'coin', src: u.id, dst: tu.id, flip: fl, power, dmg: 0, extra: 0, ab: 0, crit: false, tier: 'N', miss: 2, pe, fe, ci: i, sk: sk.n, skk: sk.key, nC: sk.nC, sin: sk.sin, type: sk.type });
+    if (!rx.won) {
+      rx.won = true;
+      for (const f of esk.fx) if (f.t === 'win') this.applyFx(f, tu, u, null, esk);
+      this.pop(tu, '回避成功', '#9fd0ff'); this.adjSp(tu, 8); this.heal(tu, tu.maxHp * .04);
+      this.fireHook(tu, 'defWin', { tgt: u });
+    }
+    return true;
+  }
+  /* 反撃: 攻撃を受けた後、攻撃者へ一方攻撃で仕返しする */
+  runCounter(ds, D, atk) {
+    if (this.over || !D.alive || !atk.alive) return;
+    if (D.stag > 0 || D.panic > 0) { this.pop(D, '反撃できない', '#9aa3b8'); return; }
+    const act = { u: D, slot: ds };
+    this.pop(D, '反撃', '#ffb347');
+    this.push({ t: 'atk', a: this.ref(act), tu: atk.id, mode: 'one', counter: 1 });
+    this.onUse(act);
+    this.hitSeq(act, atk, ds.skill.nC, { mul: BAL.ctrMul, noReact: true });
+    this.push({ t: 'atkEnd', u: D.id });
+    this.afterSkill(D);
+    this.fireHook(D, 'defWin', { tgt: atk });
+  }
+  /* 防御: 解決の開始時にバリアを張る。バリア = コイン威力 × 攻撃係数 × guardMul。HPダメージを、削りきられるまで無効化する */
+  barrierOf(u, power) { return Math.round(Math.max(1, power) * (u.isAlly ? BAL.kA * lvMA(u.lv) : BAL.kE * lvME(u.lv)) * BAL.guardMul); }
+  barrierRange(u, sk) { const r = this.powerRange(u, sk, null); return [this.barrierOf(u, r[0]), this.barrierOf(u, r[1])]; }
+  guardUp(u, s) {
+    const sk = s.skill, fe = []; let h = 0;
+    for (let k = 0; k < sk.nC; k++) { const f = this.flip(u); fe.push(f); if (f) h++; }
+    const power = sk.base + h * sk.cp + this.clashPow(u, null, sk);
+    const v = this.barrierOf(u, power), cap = Math.round(u.maxHp * BAL.barCap), b0 = u.bar || 0;
+    u.bar = Math.min(Math.max(cap, b0), b0 + v); u.barNew = true; u.barSk = sk;
+    this.push({ t: 'guard', u: u.id, i: s.i, v: Math.round(u.bar - b0), power, fe, sk: sk.n, sin: sk.sin });
+  }
+  activateGuards() {
+    this.units.forEach(u => {
+      if (!u.alive || u.stag > 0 || u.panic > 0) return;
+      u.slots.forEach(s => { const sk = s.skill; if (!sk || sk.kind !== 'guard' || s.used || s.canceled) return; s.used = true; this.noteUse(u, s); this.guardUp(u, s); });
+    });
+  }
+  /* 敵の回避・反撃: 計画が確定した後、自分を狙う一番強い攻撃に備える(狙う攻撃がなければ、最初の被弾に使う) */
+  assignEnemyReact() {
+    this.alive('E').forEach(e => e.slots.forEach(ds => {
+      if (!ds.skill || ds.used || ds.canceled || ds.dtarget || (ds.skill.kind !== 'evade' && ds.skill.kind !== 'counter')) return;
+      let best = null, bs = -1;
+      this.alive('A').forEach(a => a.slots.forEach(s => {
+        if (!s.skill || s.used || s.canceled || !(s.skill.kind === 'atk' || s.skill.ego) || !s.target || s.target.u !== e.id) return;
+        const sc = s.skill.nC * (s.skill.base + s.skill.cp * s.skill.nC / 2); if (sc > bs) { bs = sc; best = { u: a.id, s: s.i }; }
+      }));
+      if (best) ds.dtarget = best;
+    }));
+  }
   hitSeq(act, tu, n, o) {
     o = o || {};
     const u = act.u, sk = act.slot.skill; let heads = 0;
+    const rx = o.noReact ? null : this.takeReactors(act, tu);   /* 狙われた側の回避・反撃(合戦ではなく、被弾時に反応する) */
     for (let i = 0; i < n; i++) {
       if (!u.alive || !tu.alive) break;
       const fl = this.flip(u); if (fl) heads++;
       const power = sk.base + heads * sk.cp + this.clashPow(u, tu, sk);
-      const died = this.hit(u, tu, sk, power, fl, i, { mul: o.mul, defExtra: o.defExtra, mk: act.slot.key });
+      let ef = null;
+      if (rx && rx.ev) { const r = this.tryEvade(rx, u, tu, sk, power, fl, i); if (r === true) continue; ef = r; }   /* 回避成功: このコインは無効(追加効果もなし) */
+      const res = this.hit(u, tu, sk, power, fl, i, { mul: o.mul, defExtra: o.defExtra, mk: act.slot.key, ef });
+      if (res === 'miss') continue;   /* 見切りで無効化されたコイン */
+      const died = res === true;
       if (!u.alive) break;
       // 出血
       if (u.st.bleed && u.alive) {
@@ -318,6 +427,7 @@ class Battle {
       if (tu.alive || died) this.coinFx(u, tu, sk, i, fl);
       if (died) break;
     }
+    if (rx && rx.ctr) this.runCounter(rx.ctr, tu, u);   /* 攻撃を受けた後の反撃 */
   }
   /* 合戦の成立判定: 'def'(防御スキル)/'mutual'(相互指定)/'steal'(速度で奪取)/'slow'(速度不足で単発)/'prot'(相互指定の組は奪えない) */
   mutualWith(ts, tuOwner, a, au) { return !!(ts.target && ts.target.u === au.id && (ts.target.s == null || ts.target.s === a.i)); }
@@ -339,7 +449,7 @@ class Battle {
   }
   clashState(au, a, tu, ts) {
     if (!ts || !ts.skill || ts.used || ts.canceled || tu.stag > 0) return 'none';
-    if (ts.skill.kind !== 'atk' && !ts.skill.ego) return 'def';
+    if (isDefSk(ts.skill)) return 'def';   /* 回避・防御・反撃は合戦に参加しない(攻撃は直接当たり、被弾時に反応される) */
     if (this.mutualWith(ts, tu, a, au)) return 'mutual';
     if (!(a.spd > ts.spd)) return 'slow';
     return this.stealable(au, a, tu, ts) ? 'steal' : 'prot';
@@ -349,13 +459,7 @@ class Battle {
     const tu = this.U(tg.u); if (!tu || !tu.alive || tu.stag > 0) return null;
     if (tg.s != null) {
       const ts = tu.slots[tg.s], stt = this.clashState(u, act.slot, tu, ts);
-      if (stt === 'def' || stt === 'mutual' || stt === 'steal') return { u: tu, slot: ts, steal: stt === 'steal' };
-    }
-    { /* 防御スキル: 攻撃側スキルを指定している(dtarget)ものを優先し、次に出番の順 */
-      const ds = tu.slots.filter(ts => !ts.used && !ts.canceled && ts.skill && ts.skill.kind !== 'atk' && !ts.skill.ego);
-      const mine = ts => ts.dtarget && ts.dtarget.u === u.id && ts.dtarget.s === act.slot.i ? 0 : 1;
-      ds.sort((a, b) => mine(a) - mine(b) || b.spd - a.spd);
-      if (ds.length) return { u: tu, slot: ds[0] };
+      if (stt === 'mutual' || stt === 'steal') return { u: tu, slot: ts, steal: stt === 'steal' };
     }
     for (const ts of tu.slots) if (!ts.used && !ts.canceled && ts.skill && ts.target && ts.target.u === u.id && ts.target.s === act.slot.i) return { u: tu, slot: ts };
     /* 味方の攻撃: 指定スキルとマッチできない場合、同じ敵の他の(速度で奪える)攻撃スキルとマッチする */
@@ -372,13 +476,14 @@ class Battle {
     const tu = this.U(tg.u); if (!tu) return null;
     if (!tu.alive || tu.stag > 0) return '相手が行動不能';
     const ts = tu.slots[tg.s]; if (!ts || ts.canceled) return '相手スキルが中断';
+    if (ts.skill && isDefSk(ts.skill) && !ts.used) return '防御態勢';
     if (ts.used) { const by = ts.by != null ? this.U(ts.by) : null; return by && by.isAlly === act.u.isAlly ? '味方が先に合戦' : '相手は交戦済み'; }
     const st = this.clashState(act.u, act.slot, tu, ts);
     return st === 'slow' ? (act.slot.spd === ts.spd ? '同速は奪えない' : '速度負け') : st === 'prot' ? '先に動く味方が合戦中' : null;
   }
   /* 計画の予測: 速度順に「誰と誰が合戦になるか」だけを再現する(乱数・戦闘中の状態変化は無視)。
      戻り値 Map(slot → {k, p, why})。k: 'clash'(合戦) / 'steal'(奪取して合戦) / 'pulled'(別の合戦に引かれる)
-     / 'dsteal'(回避・防御の奪取) / 'one'(直接攻撃)。p は合戦の相手 {u, slot} */
+     / 'one'(直接攻撃)。p は合戦の相手 {u, slot}。回避・防御・反撃は合戦に参加しないので含まれない */
   predict() {
     const acts = []; this.units.forEach(u => { if (u.alive) u.slots.forEach(s => acts.push({ u, slot: s })); });
     acts.sort((a, b) => b.slot.spd - a.slot.spd || a.slot.tie - b.slot.tie);
@@ -388,13 +493,7 @@ class Battle {
       const u = act.u, slot = act.slot, sk = slot.skill;
       if (slot.used || slot.canceled || !sk) continue;
       if (u.stag > 0 && !slot.pulled) continue;
-      if (sk.kind !== 'atk' && !sk.ego) {
-        const dt = slot.dtarget, du = dt && this.U(dt.u), ds = du && du.alive && !(du.stag > 0) ? du.slots[dt.s] : null;
-        if (ds && ds.skill && ds.skill.kind === 'atk' && !ds.used && !ds.canceled && this.stealable(u, slot, du, ds)) {
-          use(slot); use(ds, u.id); out.set(slot, { k: 'dsteal', p: { u: du, slot: ds } }); out.set(ds, { k: 'pulled', p: { u, slot } });
-        } else use(slot);
-        continue;
-      }
+      if (isDefSk(sk)) continue;
       const tg = slot.target, tu = tg && this.U(tg.u); use(slot);
       if (!tu || !tu.alive) { out.set(slot, { k: 'one', why: '標的なし' }); continue; }
       const partner = this.findPartner(act);
@@ -424,17 +523,8 @@ class Battle {
   runAction(act) {
     const u = act.u, slot = act.slot, sk = slot.skill;
     if (slot.used || slot.canceled || !u.alive || !sk) return;
+    if (isDefSk(sk)) return;   /* 回避・反撃は被弾時、防御は解決の開始時に発動する(自分の番では何もしない) */
     if (u.stag > 0 && !slot.pulled) { slot.canceled = true; return; }
-    if (sk.kind !== 'atk' && !sk.ego) {
-      /* 防御/回避スキルの能動使用: 選択した敵スキルより速度が上なら、そのスキルに対して先に使用(奪取)する */
-      const dt = slot.dtarget, du = dt && this.U(dt.u), ds = du && du.alive && !(du.stag > 0) ? du.slots[dt.s] : null;
-      if (ds && ds.skill && ds.skill.kind === 'atk' && !ds.used && !ds.canceled && this.stealable(u, slot, du, ds)) {
-        slot.used = true; this.noteUse(u, slot); ds.used = true; ds.pulled = true; this.noteUse(du, ds);
-        this.clash(act, { u: du, slot: ds }, true);
-        this.afterSkill(u); this.checkOver(); return;
-      }
-      slot.used = true; if (sk.kind) this.push({ t: 'fizzle', u: u.id, i: slot.i }); return;
-    }
     const tu = this.retarget(act); if (!tu) return;
     slot.used = true; this.noteUse(u, slot);
     if (sk.ego) {
@@ -503,12 +593,7 @@ class Battle {
     this.push({ t: 'clashEnd', w: this.ref(W), l: this.ref(L), n });
     const wsk = W.slot.skill, lsk = L.slot.skill;
     for (const f of wsk.fx) if (f.t === 'win') this.applyFx(f, W.u, L.u, null, wsk);
-    let mul = 1, defExtra = 0;
-    if (wsk.kind === 'guard' || wsk.kind === 'evade') { mul = .8; this.adjSp(W.u, wsk.kind === 'evade' ? 8 : 6); if (wsk.kind === 'evade') this.heal(W.u, W.u.maxHp * .04); this.pop(W.u, wsk.kind === 'evade' ? '回避成功' : '防御成功', '#9fd0ff'); }
-    if (wsk.kind === 'counter') { mul = 1.3; this.pop(W.u, '反撃', '#ffb347'); }
-    if (['guard', 'evade', 'counter'].includes(wsk.kind)) this.fireHook(W.u, 'defWin', { tgt: L.u });
-    if (lsk.kind === 'guard') { defExtra = lsk.red || .45; }
-    this.hitSeq(W, L.u, n, { mul, defExtra });
+    this.hitSeq(W, L.u, n, {});
     this.push({ t: 'atkEnd', u: W.u.id });
     if (W.u !== A.u) this.afterSkill(A.u); else this.afterSkill(B.u);
     this.afterSkill(W.u);
@@ -549,14 +634,21 @@ class Battle {
       s.dealt = k; s.key = k; s.skill = a.kit[k]; s.egoV = null;
     });
   }
+  pickW(pool) {
+    let tot = 0; pool.forEach(p => tot += p.w); let x = this.r() * tot, pick = pool[0];
+    for (const p of pool) { x -= p.w; if (x <= 0) { pick = p; break; } }
+    return pick;
+  }
   planEnemy(e) {
     const pool = e.skills.filter(s => !s.ph || s.ph <= e.thrIdx);
     const aSlots = []; this.alive('A').forEach(a => a.slots.forEach(s => aSlots.push({ u: a, s })));
     const taken = new Set();
     e.slots.forEach(s => {
-      let tot = 0; pool.forEach(p => tot += p.w); let x = this.r() * tot, pick = pool[0];
-      for (const p of pool) { x -= p.w; if (x <= 0) { pick = p; break; } }
+      let pick = this.pickW(pool);
+      /* 既にバリアが厚いのに防御を重ねない */
+      if (pick.kind === 'guard' && (e.bar || 0) > e.maxHp * .15) { const alt = pool.filter(p => p.kind !== 'guard'); if (alt.length) pick = this.pickW(alt); }
       s.skill = pick; s.key = 'e';
+      if (isDefSk(pick)) { s.target = { u: e.id, s: null }; s.dtarget = null; return; }   /* 回避・防御・反撃: 標的は不要 */
       const cand = aSlots.filter(c => !c.u.stag);
       if (cand.length) {
         const wts = cand.map(c => taken.has(c.u.id + ':' + c.s.i) ? 1 : 4); let T = wts.reduce((a, b) => a + b, 0), y = this.r() * T, ch = cand[0];
@@ -567,10 +659,10 @@ class Battle {
   }
   autoTargets(only) {
     const eSlots = []; this.alive('E').forEach(e => { if (!e.stag) e.slots.forEach(s => { if (!s.canceled) eSlots.push({ u: e, s }); }); });
-    const used = new Set();
+    const used = new Set(), dused = new Set();
     const mine = []; this.alive('A').forEach(a => a.slots.forEach(s => mine.push({ u: a, s })));
     mine.sort((a, b) => b.s.spd - a.s.spd || a.s.tie - b.s.tie);
-    if (only) mine.forEach(m => { if (!only(m) && m.s.target && m.s.target.s != null) used.add(m.s.target.u + ':' + m.s.target.s); });
+    if (only) mine.forEach(m => { if (!only(m) && m.s.target && m.s.target.s != null) used.add(m.s.target.u + ':' + m.s.target.s); if (!only(m) && m.s.dtarget) dused.add(m.s.dtarget.u + ':' + m.s.dtarget.s); });
     /* 先に「相互指定」(敵スキルがこの味方スキルを狙っている)の組を確保し、速度奪取の横取りで潰れないようにする */
     const pre = new Set();
     for (const m of mine) {
@@ -583,17 +675,20 @@ class Battle {
       if (only && !only(m)) continue;
       if (pre.has(m)) continue;
       if (m.u.panic > 0) { const f = this.alive('E'); const e = f[this.ri(0, f.length - 1)]; m.s.target = { u: e.id, s: null }; continue; }
-      if (m.s.skill && m.s.skill.kind !== 'atk' && !m.s.skill.ego) {
+      if (m.s.skill && isDefSk(m.s.skill)) {
         m.s.target = { u: m.u.id, s: null }; m.s.dtarget = null;
-        const cands = eSlots.filter(c => c.s.skill && c.s.skill.kind === 'atk' && !c.s.used && !used.has(c.u.id + ':' + c.s.i) && c.s.target && c.s.target.u === m.u.id);
-        cands.sort((a, b) => ((b.s.target.s === m.s.i) - (a.s.target.s === m.s.i)) || (b.s.spd - a.s.spd));
-        const pick = cands.find(c => m.s.spd > c.s.spd) || cands[0];
-        if (pick) { m.s.dtarget = { u: pick.u.id, s: pick.s.i }; used.add(pick.u.id + ':' + pick.s.i); }
+        if (m.s.skill.kind === 'guard') continue;   /* 防御はバリアを張るだけ(指定は不要) */
+        /* 回避・反撃: 自分を狙う敵の攻撃のうち、一番強いものに備える */
+        const thr = c => c.s.skill.nC * (c.s.skill.base + c.s.skill.cp * c.s.skill.nC / 2);
+        const cands = eSlots.filter(c => c.s.skill && !isDefSk(c.s.skill) && !c.s.used && !dused.has(c.u.id + ':' + c.s.i) && c.s.target && c.s.target.u === m.u.id);
+        cands.sort((a, b) => thr(b) - thr(a) || b.s.spd - a.s.spd);
+        const pick = cands[0];
+        if (pick) { m.s.dtarget = { u: pick.u.id, s: pick.s.i }; dused.add(pick.u.id + ':' + pick.s.i); }
         continue;
       }
       let best = null;
       let bestSc = -1;
-      for (const c of eSlots) { if (used.has(c.u.id + ':' + c.s.i)) continue; const stt = this.clashState(m.u, m.s, c.u, c.s); if (stt !== 'mutual' && stt !== 'steal' && stt !== 'def') continue; const sc = (stt === 'mutual' ? 100 : 0) + c.s.spd; if (sc > bestSc) { bestSc = sc; best = c; } }
+      for (const c of eSlots) { if (used.has(c.u.id + ':' + c.s.i)) continue; const stt = this.clashState(m.u, m.s, c.u, c.s); if (stt !== 'mutual' && stt !== 'steal') continue; const sc = (stt === 'mutual' ? 100 : 0) + c.s.spd; if (sc > bestSc) { bestSc = sc; best = c; } }
       if (best) { m.s.target = { u: best.u.id, s: best.s.i }; used.add(best.u.id + ':' + best.s.i); continue; }
       const en = this.alive('E').sort((a, b) => (b.stag > 0) - (a.stag > 0) || a.hp / a.maxHp - b.hp / b.maxHp)[0];
       if (en) m.s.target = { u: en.id, s: null };
@@ -624,7 +719,7 @@ class Battle {
     s.key = key;
     if (key === 'ego') { s.egoV = u.sp >= 0 ? 'aw' : 'co'; s.skill = u.ego[s.egoV]; } else { s.skill = u.kit[key]; s.egoV = null; }
     s.dtarget = null;
-    if (s.skill.kind !== 'atk' && !s.skill.ego) { s.target = { u: u.id, s: null }; if (!this.manual) this.autoTargets(m => m.s === s); }
+    if (isDefSk(s.skill)) { s.target = { u: u.id, s: null }; if (!this.manual) this.autoTargets(m => m.s === s); }
     else if (this.manual) { if (s.target && s.target.u === u.id) s.target = null; }
     else if (!s.target || s.target.u === u.id) this.autoTargets(m => m.s === s);
     return true;
@@ -638,6 +733,7 @@ class Battle {
   resolve() {
     this.ev = []; this.commit();
     this.push({ t: 'resolveStart' });
+    this.assignEnemyReact(); this.activateGuards();   /* 防御のバリアは解決の開始時に張られる */
     const acts = [];
     this.units.forEach(u => { if (u.alive) u.slots.forEach(s => acts.push({ u, slot: s })); });
     acts.sort((a, b) => b.slot.spd - a.slot.spd || a.slot.tie - b.slot.tie);

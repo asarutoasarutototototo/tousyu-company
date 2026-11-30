@@ -654,3 +654,12 @@ svg.arrows{position:absolute;inset:0;width:1280px;height:720px;pointer-events:no
 .lvdn{display:flex;gap:6px;align-items:center;justify-content:center;margin:12px 0 8px}
 .lvdn input[type=number]{width:84px;text-align:center;font-family:var(--f-num);font-size:20px;padding:4px;background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--fg)}
 .lvdn-prev{text-align:center;margin:10px 0 4px;font-size:15px}
+
+/* ---- 回避・防御・反撃(合戦なし)・バリア ---- */
+.bcard .bar.hp i.b{top:auto;height:42%;bottom:0;background:linear-gradient(180deg,#e6f7ff,#58a8ea);box-shadow:0 -1px 0 rgba(255,255,255,.9);z-index:2}
+.bcard .hpn em.barn{font-style:normal;font-size:10.5px;font-weight:700;color:#9fd8ff;margin-left:4px}
+.slot .to.dfn{color:#9fd0ff}
+.slot.def .rule,.mopt .rule{color:#9fd0ff;font-size:10px}
+.chip.dfn{background:linear-gradient(90deg,#5b8cff 0,#5b8cff 22px,rgba(8,5,16,.92) 22px);border-color:#5b8cff}
+.chip.dfn .cn em{color:#9fd0ff}
+.ainf .bar.hp i.b{top:auto;height:42%;bottom:0;background:linear-gradient(180deg,#e6f7ff,#58a8ea)}

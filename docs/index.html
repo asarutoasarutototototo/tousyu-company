@@ -664,6 +664,15 @@ svg.arrows{position:absolute;inset:0;width:1280px;height:720px;pointer-events:no
 .lvdn input[type=number]{width:84px;text-align:center;font-family:var(--f-num);font-size:20px;padding:4px;background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--fg)}
 .lvdn-prev{text-align:center;margin:10px 0 4px;font-size:15px}
 
+/* ---- 回避・防御・反撃(合戦なし)・バリア ---- */
+.bcard .bar.hp i.b{top:auto;height:42%;bottom:0;background:linear-gradient(180deg,#e6f7ff,#58a8ea);box-shadow:0 -1px 0 rgba(255,255,255,.9);z-index:2}
+.bcard .hpn em.barn{font-style:normal;font-size:10.5px;font-weight:700;color:#9fd8ff;margin-left:4px}
+.slot .to.dfn{color:#9fd0ff}
+.slot.def .rule,.mopt .rule{color:#9fd0ff;font-size:10px}
+.chip.dfn{background:linear-gradient(90deg,#5b8cff 0,#5b8cff 22px,rgba(8,5,16,.92) 22px);border-color:#5b8cff}
+.chip.dfn .cn em{color:#9fd0ff}
+.ainf .bar.hp i.b{top:auto;height:42%;bottom:0;background:linear-gradient(180deg,#e6f7ff,#58a8ea)}
+
 </style>
 <div id="app">
 <canvas id="bgc" aria-hidden="true"></canvas>
@@ -747,7 +756,13 @@ function fxText(f) {
     default: return '';
   }
 }
-function trigText(t) { return { hit: '命中時', head: '表の時', tail: '裏の時', use: '使用時', win: '合戦勝利時' }[t] || ''; }
+function trigText(t) { return { hit: '命中時', head: '表の時', tail: '裏の時', use: '使用時', win: '成功時' }[t] || ''; }
+/* 防御系スキルの効果の説明(合戦はしない) */
+const DEF_RULE = {
+  evade: '回避: 狙われた攻撃のコイン1枚ごとに自分のコインを投げ、その威力が相手のコイン威力以上なら、そのコインのダメージを無効化(合戦なし)。',
+  guard: '防御: 戦闘開始時にバリアを張る(バリア=コイン威力×攻撃係数)。削りきられるまで、HPへのダメージを無効化(合戦なし)。',
+  counter: '反撃: 狙われた攻撃を受けた後、攻撃者へ一方攻撃で仕返し(与ダメージ+30%・合戦なし)。'
+};
 
 /* ---------- スキル生成 ---------- */
 function mkSk(key, n, sin, type, base, cp, nC, fx, extra) {
@@ -1139,8 +1154,9 @@ function buildKit(sd, tier, row) {
   const s2 = mkSk('s2', row[2], sin, type2, 5 + T, tier >= 2 ? 3 : 2, tier >= 3 ? 4 : 3, themeFx(st, tier, 2, flv, sin, sd.uq));
   const s3 = mkSk('s3', row[3], sin, type3, 6 + T, 3, tier >= 3 ? 5 : 4, themeFx(st, tier, 3, flv, sin, sd.uq), flv === 'exec' ? { exec: .35 } : null);
   const kind = row[4];
-  const def = kind === 'guard' ? mkSk('def', '防御', sin, type, 4 + T, 2, 1, [{ k: 'st', s: sd.uq, p: 2, c: 2, to: 'self', t: 'win' }, { k: 'cnt', s: sd.uq, c: 1, to: 'self', t: 'win' }], { kind: 'guard', red: .45 + T * .05 })
-            : kind === 'evade' ? mkSk('def', '回避', sin, type, 3 + T, 3, 1, [{ k: 'st', s: sd.uq, p: 2, c: 2, to: 'self', t: 'win' }, { k: 'cnt', s: sd.uq, c: 1, to: 'self', t: 'win' }], { kind: 'evade' })
+  /* 防御系(合戦には参加しない): 防御=バリアを張る / 回避=敵のコイン威力以上なら無効化 / 反撃=被弾後に一方攻撃 */
+  const def = kind === 'guard' ? mkSk('def', '防御', sin, type, 4 + T, 2, 2, [{ k: 'st', s: sd.uq, p: 2, c: 2, to: 'self', t: 'win' }, { k: 'cnt', s: sd.uq, c: 1, to: 'self', t: 'win' }], { kind: 'guard' })
+            : kind === 'evade' ? mkSk('def', '回避', sin, type, 3 + T, 3, 2, [{ k: 'st', s: sd.uq, p: 2, c: 2, to: 'self', t: 'win' }, { k: 'cnt', s: sd.uq, c: 1, to: 'self', t: 'win' }], { kind: 'evade' })
             : mkSk('def', '反撃', sin, type, 3 + T, 2, 2, [{ k: 'st', s: st, p: 1, c: 1, to: buff(st) ? 'self' : 'tgt', coin: 0, t: 'hit' }, { k: 'st', s: sd.uq, p: 2, c: 2, to: 'self', coin: 0, t: 'hit' }, { k: 'cnt', s: sd.uq, c: 1, to: 'self', coin: 'last', t: 'hit' }], { kind: 'counter' });
   return { s1, s2, s3, def };
   function buff(k) { return ST[k].buff; }
@@ -1400,9 +1416,12 @@ const bossLvOf = k => k <= 5 ? [5, 10, 16, 22, 28][k - 1] : Math.round(28 + (k -
 const BAL = {
   kA: 2.6, kE: 5.0, hpLvA: .08, hpLvE: .11, pwLvA: .065, pwLvE: .075,
   stag: 2, mastDmgMax: 50, mastPowMax: 3, spHit: 18, burn: 4, bleed: 2, rupt: 2, tremor: 6, crit: 1.5,
-  roundSp: 2, roundLose: 1, panicSp: -45, spMax: 45
+  roundSp: 2, roundLose: 1, panicSp: -45, spMax: 45,
+  guardMul: 3.5, barCap: .6, ctrMul: 1.3   /* 防御: バリア=コイン威力×攻撃係数×guardMul(最大HPの barCap まで) / 反撃: 与ダメージ×ctrMul */
 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+/* 防御系スキル(回避・防御・反撃)か。これらは合戦(マッチ)に参加しない */
+const isDefSk = sk => !!sk && sk.kind !== 'atk' && !sk.ego;
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 function emptyPerm() { return { hp: 0, dmg: 0, def: 0, heads: 0, clash: 0, spStart: 0, regen: 0, resAll: 0, res: {}, spGuard: 0, spd: 0 }; }
@@ -1431,7 +1450,7 @@ function makeAlly(sid, identKey, lv, sync, perm, st, mast) {
     side: 'A', sid, ik: identKey, key: identKey, name: sd.n, ident: id.n, lv, sync: sync || 1, tier: id.tier,
     maxHp, hp: maxHp, sp: 0, spd: [sd.spd[0], sd.spd[1] + (id.tier === 3 ? 1 : 0)], slotsN: id.slots,
     thr: [.3], thrIdx: 0, stag: 0, panic: 0, st: {}, kit: id.kit, ego: EGOS[sid], pass: (Array.isArray(id.pass) ? id.pass : [id.pass]).filter((p, i, a) => (sync || 1) >= passReqSync(i, a.length)), perm, mods: {},
-    look: id.look, sinc: id.sin, type: id.type, alive: true, slots: [], bound: false, boundNext: false, rt: Object.assign({}, sd.rt || {}), rs: {}, isAlly: true, mast: mast || {}, cb: 0
+    look: id.look, sinc: id.sin, type: id.type, alive: true, slots: [], bound: false, boundNext: false, rt: Object.assign({}, sd.rt || {}), rs: {}, isAlly: true, mast: mast || {}, cb: 0, bar: 0
   };
   if (st) { u.hp = clamp(Math.round(st.hpFrac * maxHp), st.hpFrac > 0 ? 1 : 0, maxHp); u.sp = st.sp || 0; if (u.hp <= 0) u.alive = false; }
   else u.sp = clamp(perm.spStart, -45, 45);
@@ -1443,7 +1462,7 @@ function makeEnemy(key, lv, hpMul) {
   return {
     side: 'E', key, art: d.art, name: d.n, lv, boss: !!d.boss, sc: d.sc || 1, pal: d.pal || null, maxHp, hp: maxHp, sp: 0,
     spd: d.spd, slotsN: d.slots, thr: d.thr.slice(), thrIdx: 0, stag: 0, panic: 0, st: {}, skills: d.skills, pass: (d.pass || []).slice(),
-    perm: emptyPerm(), mods: {}, rt: d.rt, rs: d.rs, alive: true, slots: [], bound: false, boundNext: false, isAlly: false
+    perm: emptyPerm(), mods: {}, rt: d.rt, rs: d.rs, alive: true, slots: [], bound: false, boundNext: false, isAlly: false, bar: 0
   };
 }
 
@@ -1467,7 +1486,7 @@ class Battle {
   alive(s) { return this.units.filter(u => u.side === s && u.alive); }
   foes(u) { return this.alive(u.side === 'A' ? 'E' : 'A'); }
   friends(u) { return this.alive(u.side); }
-  snap(u) { return { hp: u.hp, sp: u.sp, stag: u.stag, panic: u.panic, ti: u.thrIdx, alive: u.alive, st: Object.keys(u.st).map(k => [k, u.st[k].p, u.st[k].c]) }; }
+  snap(u) { return { hp: u.hp, sp: u.sp, bar: Math.round(u.bar || 0), stag: u.stag, panic: u.panic, ti: u.thrIdx, alive: u.alive, st: Object.keys(u.st).map(k => [k, u.st[k].p, u.st[k].c]) }; }
   push(e) { e.S = this.units.map(u => this.snap(u)); e.R = Object.assign({}, this.res); this.ev.push(e); return e; }
   ref(a) { return { u: a.u.id, s: a.slot.i }; }
 
@@ -1606,14 +1625,31 @@ class Battle {
     const dmg = Math.max(1, (tm < 1 ? Math.floor(raw) : Math.round(raw)));
     return { dmg, crit, tier: resTier(tm * sm) };
   }
+  /* HPダメージの適用。バリアが先に削られる(bypass=true なら貫通)。戻り値 {hp: 実際に減ったHP, ab: バリアが吸収した量, bb: バリアが割れたか} */
+  takeHp(t, dmg, bypass) {
+    let ab = 0, bb = false;
+    if (!bypass && t.bar > 0 && dmg > 0) { ab = Math.min(t.bar, dmg); t.bar -= ab; if (t.bar <= 0) { t.bar = 0; bb = true; } }
+    const hp = dmg - ab; t.hp = Math.max(0, t.hp - hp);
+    return { hp, ab, bb };
+  }
+  /* バリアが初めてダメージを吸収したら『防御成功』(成功時の効果・SP回復・パッシブ) */
+  barPing(t, ab) {
+    if (!(ab > 0) || !t.barNew || !t.alive) return;
+    t.barNew = false; const sk = t.barSk;
+    if (sk) for (const f of sk.fx) if (f.t === 'win') this.applyFx(f, t, null, null, sk);
+    this.pop(t, '防御成功', '#9fd0ff'); this.adjSp(t, 6);
+    this.fireHook(t, 'defWin', {});
+  }
   dealRaw(t, dmg, src, info) {
     if (!t.alive) return 0;
     if (t.stag > 0) dmg *= BAL.stag;   /* 混乱中は継続ダメージも2倍 */
-    dmg = Math.max(1, Math.round(dmg)); t.hp = Math.max(0, t.hp - dmg);
-    if (src && src.isAlly !== t.isAlly) { this.stat.dmg += dmg; src.dealt = (src.dealt || 0) + dmg; } else if (t.isAlly) this.stat.taken += dmg;
-    this.push({ t: 'dot', u: t.id, v: dmg, k: info && info.k });
-    if (t.hp <= 0) this.kill(t, src); else this.checkStagger(t, src);
-    return dmg;
+    dmg = Math.max(1, Math.round(dmg));
+    const r = this.takeHp(t, dmg, info && info.k === 'frenzy');   /* 狂熱の自傷だけはバリアを貫通 */
+    if (src && src.isAlly !== t.isAlly) { this.stat.dmg += r.hp; src.dealt = (src.dealt || 0) + r.hp; } else if (t.isAlly) this.stat.taken += r.hp;
+    this.push({ t: 'dot', u: t.id, v: r.hp, ab: r.ab, bb: r.bb ? 1 : 0, k: info && info.k });
+    this.barPing(t, r.ab);
+    if (t.hp <= 0) this.kill(t, src); else if (r.hp > 0) this.checkStagger(t, src);
+    return r.hp;
   }
   /* 混乱: HPが閾値以下になると発動。そのターンの残りと次のターンだけ続く(stag=2 → ターン終了ごとに-1)。
      一度に跨いだ閾値や、混乱中に跨いだ閾値はまとめて消費し、回復直後に連続で混乱しないようにする。 */
@@ -1630,7 +1666,7 @@ class Battle {
   }
   kill(u, killer) {
     if (!u.alive) return;
-    u.alive = false; u.hp = 0; u.slots.forEach(s => { s.canceled = true; });
+    u.alive = false; u.hp = 0; u.bar = 0; u.slots.forEach(s => { s.canceled = true; });
     this.push({ t: 'die', u: u.id });
     if (u.isAlly) this.friends(u).forEach(a => { this.adjSp(a, -6); this.fireHook(a, 'allyDown', {}); });
     else { this.alive('A').forEach(a => this.adjSp(a, 3)); if (killer && killer.alive) this.fireHook(killer, 'kill', { tgt: u }); }
@@ -1649,27 +1685,30 @@ class Battle {
     if (tu.st.mikiri && this.r() < Math.min(.5, tu.st.mikiri.p * .06)) {
       const mk = tu.st.mikiri; mk.c--; if (mk.c <= 0) delete tu.st.mikiri;
       this.push({ t: 'coin', src: u.id, dst: tu.id, flip, power, dmg: 0, extra: 0, crit: false, tier: 'N', miss: 1, ci, sk: sk.n, sin: sk.sin, type: sk.type });
-      return false;
+      return 'miss';
     }
     const c = this.calcDamage(u, tu, sk, power, o);
-    let dmg = c.dmg;
-    tu.hp = Math.max(0, tu.hp - dmg);
+    const r1 = this.takeHp(tu, c.dmg), dmg = r1.hp; let ab = r1.ab, bb = r1.bb;   /* バリアが先にダメージを吸収する */
     if (tu.isAlly) this.stat.taken += dmg; else { this.stat.dmg += dmg; u.dealt = (u.dealt || 0) + dmg; }
     let extra = 0;
-    if (tu.st.rupture && tu.hp > 0) { extra = Math.round(tu.st.rupture.p * BAL.rupt * lvMA(u.lv) / 1.3 * (tu.stag > 0 ? BAL.stag : 1)); tu.st.rupture.c--; if (tu.st.rupture.c <= 0) delete tu.st.rupture; tu.hp = Math.max(0, tu.hp - extra); }
+    if (tu.st.rupture && tu.hp > 0) {
+      const ex = Math.round(tu.st.rupture.p * BAL.rupt * lvMA(u.lv) / 1.3 * (tu.stag > 0 ? BAL.stag : 1)); tu.st.rupture.c--; if (tu.st.rupture.c <= 0) delete tu.st.rupture;
+      const r2 = this.takeHp(tu, ex); extra = r2.hp; ab += r2.ab; bb = bb || r2.bb;
+    }
+    const took = dmg + extra > 0;   /* 実際にHPが減ったか(バリアに全て吸収されたら false) */
     let spLoss = 0;
-    if (tu.isAlly && tu.panic === 0) { spLoss = Math.max(1, Math.round((dmg + extra) / tu.maxHp * BAL.spHit)); }
+    if (tu.isAlly && tu.panic === 0 && took) { spLoss = Math.max(1, Math.round((dmg + extra) / tu.maxHp * BAL.spHit)); }
     if (tu.st.sink) { spLoss += tu.st.sink.p; tu.st.sink.c--; if (tu.st.sink.c <= 0) delete tu.st.sink; }
-    this.push({ t: 'coin', src: u.id, dst: tu.id, flip, power, dmg, extra, crit: c.crit, tier: c.tier.k, ci, sk: sk.n, skk: sk.key, nC: sk.nC, sin: sk.sin, type: sk.type });
+    this.push({ t: 'coin', src: u.id, dst: tu.id, flip, power, dmg, extra, ab, bb: bb ? 1 : 0, ef: o.ef || null, crit: c.crit, tier: c.tier.k, ci, sk: sk.n, skk: sk.key, nC: sk.nC, sin: sk.sin, type: sk.type });
+    this.barPing(tu, ab);
     if (spLoss && tu.alive) this.adjSp(tu, -spLoss);
     if (tu.st.shell) { tu.st.shell.c--; if (tu.st.shell.c <= 0) delete tu.st.shell; }
     if (tu.st.vuln) { tu.st.vuln.c--; if (tu.st.vuln.c <= 0) delete tu.st.vuln; }
     if (u.st.feeble) { u.st.feeble.c--; if (u.st.feeble.c <= 0) delete u.st.feeble; }
     if (u.st.bloodmoon && u.alive) this.heal(u, Math.round((dmg + extra) * Math.min(.3, u.st.bloodmoon.p * .02)));
-    if (tu.st.grit && tu.hp > 0 && u.alive) { const g = tu.st.grit, d = Math.round(g.p * 2.5 * lvMA(tu.lv) / 1.3); g.c--; if (g.c <= 0) delete tu.st.grit; this.dealRaw(u, d, tu, { k: 'thorn' }); }
+    if (took && tu.st.grit && tu.hp > 0 && u.alive) { const g = tu.st.grit, d = Math.round(g.p * 2.5 * lvMA(tu.lv) / 1.3); g.c--; if (g.c <= 0) delete tu.st.grit; this.dealRaw(u, d, tu, { k: 'thorn' }); }
     if (tu.hp <= 0) { this.kill(tu, u); return true; }
-    this.checkStagger(tu, u);
-    this.fireHook(tu, 'damaged', { src: u });
+    if (took) { this.checkStagger(tu, u); this.fireHook(tu, 'damaged', { src: u }); }
     return false;
   }
 
@@ -1693,14 +1732,100 @@ class Battle {
       this.applyFx(f, u, tu, null, sk);
     }
   }
+  /* ---------- 防御系スキル(回避・防御・反撃): 合戦には参加せず、被弾時/開始時に反応する ---------- */
+  /* 待機中の防御スキルが「まだ来る攻撃」を指定しているか(指定した攻撃が来なくなったら、次の攻撃に使える) */
+  dtPending(ds) {
+    const t = ds.dtarget; if (!t) return false;
+    const au = this.U(t.u), as = au && au.slots[t.s];
+    return !!(au && au.alive && as && as.skill && !as.used && !as.canceled && !(au.stag > 0 && !as.pulled));
+  }
+  /* 狙われた側(tu)に待機中の回避/反撃があれば、この攻撃に対して使う。指定した攻撃を優先し、無指定のものは最初の攻撃に使う */
+  takeReactors(act, tu) {
+    if (!tu.alive || tu.stag > 0 || tu.panic > 0 || tu.isAlly === act.u.isAlly) return null;
+    const sl = act.slot, out = {};
+    const ready = tu.slots.filter(ds => !ds.used && !ds.canceled && ds.skill && (ds.skill.kind === 'evade' || ds.skill.kind === 'counter'));
+    for (const kind of ['evade', 'counter']) {
+      const c = ready.filter(ds => ds.skill.kind === kind);
+      const pick = c.find(ds => ds.dtarget && ds.dtarget.u === act.u.id && ds.dtarget.s === sl.i)
+        || c.filter(ds => !this.dtPending(ds)).sort((a, b) => b.spd - a.spd || a.i - b.i)[0];
+      if (!pick) continue;
+      pick.used = true; this.noteUse(tu, pick); out[kind === 'evade' ? 'ev' : 'ctr'] = pick;
+      this.push({ t: 'react', u: tu.id, i: pick.i, k: kind, sk: pick.skill.n, sin: pick.skill.sin });
+    }
+    return out.ev || out.ctr ? out : null;
+  }
+  /* 回避: 回避スキルのコインを投げ、その威力が相手のコイン威力以上なら、そのコインのダメージを無効化する(失敗なら出目を返す) */
+  tryEvade(rx, u, tu, sk, power, fl, i) {
+    const ds = rx.ev, esk = ds.skill;
+    if (tu.stag > 0 || tu.panic > 0 || !tu.alive) return null;
+    const fe = []; let h = 0;
+    for (let k = 0; k < esk.nC; k++) { const f = this.flip(tu); fe.push(f); if (f) h++; }
+    const pe = esk.base + h * esk.cp + this.clashPow(tu, u, esk);
+    if (pe < power) return { pe, fe };
+    this.push({ t: 'coin', src: u.id, dst: tu.id, flip: fl, power, dmg: 0, extra: 0, ab: 0, crit: false, tier: 'N', miss: 2, pe, fe, ci: i, sk: sk.n, skk: sk.key, nC: sk.nC, sin: sk.sin, type: sk.type });
+    if (!rx.won) {
+      rx.won = true;
+      for (const f of esk.fx) if (f.t === 'win') this.applyFx(f, tu, u, null, esk);
+      this.pop(tu, '回避成功', '#9fd0ff'); this.adjSp(tu, 8); this.heal(tu, tu.maxHp * .04);
+      this.fireHook(tu, 'defWin', { tgt: u });
+    }
+    return true;
+  }
+  /* 反撃: 攻撃を受けた後、攻撃者へ一方攻撃で仕返しする */
+  runCounter(ds, D, atk) {
+    if (this.over || !D.alive || !atk.alive) return;
+    if (D.stag > 0 || D.panic > 0) { this.pop(D, '反撃できない', '#9aa3b8'); return; }
+    const act = { u: D, slot: ds };
+    this.pop(D, '反撃', '#ffb347');
+    this.push({ t: 'atk', a: this.ref(act), tu: atk.id, mode: 'one', counter: 1 });
+    this.onUse(act);
+    this.hitSeq(act, atk, ds.skill.nC, { mul: BAL.ctrMul, noReact: true });
+    this.push({ t: 'atkEnd', u: D.id });
+    this.afterSkill(D);
+    this.fireHook(D, 'defWin', { tgt: atk });
+  }
+  /* 防御: 解決の開始時にバリアを張る。バリア = コイン威力 × 攻撃係数 × guardMul。HPダメージを、削りきられるまで無効化する */
+  barrierOf(u, power) { return Math.round(Math.max(1, power) * (u.isAlly ? BAL.kA * lvMA(u.lv) : BAL.kE * lvME(u.lv)) * BAL.guardMul); }
+  barrierRange(u, sk) { const r = this.powerRange(u, sk, null); return [this.barrierOf(u, r[0]), this.barrierOf(u, r[1])]; }
+  guardUp(u, s) {
+    const sk = s.skill, fe = []; let h = 0;
+    for (let k = 0; k < sk.nC; k++) { const f = this.flip(u); fe.push(f); if (f) h++; }
+    const power = sk.base + h * sk.cp + this.clashPow(u, null, sk);
+    const v = this.barrierOf(u, power), cap = Math.round(u.maxHp * BAL.barCap), b0 = u.bar || 0;
+    u.bar = Math.min(Math.max(cap, b0), b0 + v); u.barNew = true; u.barSk = sk;
+    this.push({ t: 'guard', u: u.id, i: s.i, v: Math.round(u.bar - b0), power, fe, sk: sk.n, sin: sk.sin });
+  }
+  activateGuards() {
+    this.units.forEach(u => {
+      if (!u.alive || u.stag > 0 || u.panic > 0) return;
+      u.slots.forEach(s => { const sk = s.skill; if (!sk || sk.kind !== 'guard' || s.used || s.canceled) return; s.used = true; this.noteUse(u, s); this.guardUp(u, s); });
+    });
+  }
+  /* 敵の回避・反撃: 計画が確定した後、自分を狙う一番強い攻撃に備える(狙う攻撃がなければ、最初の被弾に使う) */
+  assignEnemyReact() {
+    this.alive('E').forEach(e => e.slots.forEach(ds => {
+      if (!ds.skill || ds.used || ds.canceled || ds.dtarget || (ds.skill.kind !== 'evade' && ds.skill.kind !== 'counter')) return;
+      let best = null, bs = -1;
+      this.alive('A').forEach(a => a.slots.forEach(s => {
+        if (!s.skill || s.used || s.canceled || !(s.skill.kind === 'atk' || s.skill.ego) || !s.target || s.target.u !== e.id) return;
+        const sc = s.skill.nC * (s.skill.base + s.skill.cp * s.skill.nC / 2); if (sc > bs) { bs = sc; best = { u: a.id, s: s.i }; }
+      }));
+      if (best) ds.dtarget = best;
+    }));
+  }
   hitSeq(act, tu, n, o) {
     o = o || {};
     const u = act.u, sk = act.slot.skill; let heads = 0;
+    const rx = o.noReact ? null : this.takeReactors(act, tu);   /* 狙われた側の回避・反撃(合戦ではなく、被弾時に反応する) */
     for (let i = 0; i < n; i++) {
       if (!u.alive || !tu.alive) break;
       const fl = this.flip(u); if (fl) heads++;
       const power = sk.base + heads * sk.cp + this.clashPow(u, tu, sk);
-      const died = this.hit(u, tu, sk, power, fl, i, { mul: o.mul, defExtra: o.defExtra, mk: act.slot.key });
+      let ef = null;
+      if (rx && rx.ev) { const r = this.tryEvade(rx, u, tu, sk, power, fl, i); if (r === true) continue; ef = r; }   /* 回避成功: このコインは無効(追加効果もなし) */
+      const res = this.hit(u, tu, sk, power, fl, i, { mul: o.mul, defExtra: o.defExtra, mk: act.slot.key, ef });
+      if (res === 'miss') continue;   /* 見切りで無効化されたコイン */
+      const died = res === true;
       if (!u.alive) break;
       // 出血
       if (u.st.bleed && u.alive) {
@@ -1712,6 +1837,7 @@ class Battle {
       if (tu.alive || died) this.coinFx(u, tu, sk, i, fl);
       if (died) break;
     }
+    if (rx && rx.ctr) this.runCounter(rx.ctr, tu, u);   /* 攻撃を受けた後の反撃 */
   }
   /* 合戦の成立判定: 'def'(防御スキル)/'mutual'(相互指定)/'steal'(速度で奪取)/'slow'(速度不足で単発)/'prot'(相互指定の組は奪えない) */
   mutualWith(ts, tuOwner, a, au) { return !!(ts.target && ts.target.u === au.id && (ts.target.s == null || ts.target.s === a.i)); }
@@ -1733,7 +1859,7 @@ class Battle {
   }
   clashState(au, a, tu, ts) {
     if (!ts || !ts.skill || ts.used || ts.canceled || tu.stag > 0) return 'none';
-    if (ts.skill.kind !== 'atk' && !ts.skill.ego) return 'def';
+    if (isDefSk(ts.skill)) return 'def';   /* 回避・防御・反撃は合戦に参加しない(攻撃は直接当たり、被弾時に反応される) */
     if (this.mutualWith(ts, tu, a, au)) return 'mutual';
     if (!(a.spd > ts.spd)) return 'slow';
     return this.stealable(au, a, tu, ts) ? 'steal' : 'prot';
@@ -1743,13 +1869,7 @@ class Battle {
     const tu = this.U(tg.u); if (!tu || !tu.alive || tu.stag > 0) return null;
     if (tg.s != null) {
       const ts = tu.slots[tg.s], stt = this.clashState(u, act.slot, tu, ts);
-      if (stt === 'def' || stt === 'mutual' || stt === 'steal') return { u: tu, slot: ts, steal: stt === 'steal' };
-    }
-    { /* 防御スキル: 攻撃側スキルを指定している(dtarget)ものを優先し、次に出番の順 */
-      const ds = tu.slots.filter(ts => !ts.used && !ts.canceled && ts.skill && ts.skill.kind !== 'atk' && !ts.skill.ego);
-      const mine = ts => ts.dtarget && ts.dtarget.u === u.id && ts.dtarget.s === act.slot.i ? 0 : 1;
-      ds.sort((a, b) => mine(a) - mine(b) || b.spd - a.spd);
-      if (ds.length) return { u: tu, slot: ds[0] };
+      if (stt === 'mutual' || stt === 'steal') return { u: tu, slot: ts, steal: stt === 'steal' };
     }
     for (const ts of tu.slots) if (!ts.used && !ts.canceled && ts.skill && ts.target && ts.target.u === u.id && ts.target.s === act.slot.i) return { u: tu, slot: ts };
     /* 味方の攻撃: 指定スキルとマッチできない場合、同じ敵の他の(速度で奪える)攻撃スキルとマッチする */
@@ -1766,13 +1886,14 @@ class Battle {
     const tu = this.U(tg.u); if (!tu) return null;
     if (!tu.alive || tu.stag > 0) return '相手が行動不能';
     const ts = tu.slots[tg.s]; if (!ts || ts.canceled) return '相手スキルが中断';
+    if (ts.skill && isDefSk(ts.skill) && !ts.used) return '防御態勢';
     if (ts.used) { const by = ts.by != null ? this.U(ts.by) : null; return by && by.isAlly === act.u.isAlly ? '味方が先に合戦' : '相手は交戦済み'; }
     const st = this.clashState(act.u, act.slot, tu, ts);
     return st === 'slow' ? (act.slot.spd === ts.spd ? '同速は奪えない' : '速度負け') : st === 'prot' ? '先に動く味方が合戦中' : null;
   }
   /* 計画の予測: 速度順に「誰と誰が合戦になるか」だけを再現する(乱数・戦闘中の状態変化は無視)。
      戻り値 Map(slot → {k, p, why})。k: 'clash'(合戦) / 'steal'(奪取して合戦) / 'pulled'(別の合戦に引かれる)
-     / 'dsteal'(回避・防御の奪取) / 'one'(直接攻撃)。p は合戦の相手 {u, slot} */
+     / 'one'(直接攻撃)。p は合戦の相手 {u, slot}。回避・防御・反撃は合戦に参加しないので含まれない */
   predict() {
     const acts = []; this.units.forEach(u => { if (u.alive) u.slots.forEach(s => acts.push({ u, slot: s })); });
     acts.sort((a, b) => b.slot.spd - a.slot.spd || a.slot.tie - b.slot.tie);
@@ -1782,13 +1903,7 @@ class Battle {
       const u = act.u, slot = act.slot, sk = slot.skill;
       if (slot.used || slot.canceled || !sk) continue;
       if (u.stag > 0 && !slot.pulled) continue;
-      if (sk.kind !== 'atk' && !sk.ego) {
-        const dt = slot.dtarget, du = dt && this.U(dt.u), ds = du && du.alive && !(du.stag > 0) ? du.slots[dt.s] : null;
-        if (ds && ds.skill && ds.skill.kind === 'atk' && !ds.used && !ds.canceled && this.stealable(u, slot, du, ds)) {
-          use(slot); use(ds, u.id); out.set(slot, { k: 'dsteal', p: { u: du, slot: ds } }); out.set(ds, { k: 'pulled', p: { u, slot } });
-        } else use(slot);
-        continue;
-      }
+      if (isDefSk(sk)) continue;
       const tg = slot.target, tu = tg && this.U(tg.u); use(slot);
       if (!tu || !tu.alive) { out.set(slot, { k: 'one', why: '標的なし' }); continue; }
       const partner = this.findPartner(act);
@@ -1818,17 +1933,8 @@ class Battle {
   runAction(act) {
     const u = act.u, slot = act.slot, sk = slot.skill;
     if (slot.used || slot.canceled || !u.alive || !sk) return;
+    if (isDefSk(sk)) return;   /* 回避・反撃は被弾時、防御は解決の開始時に発動する(自分の番では何もしない) */
     if (u.stag > 0 && !slot.pulled) { slot.canceled = true; return; }
-    if (sk.kind !== 'atk' && !sk.ego) {
-      /* 防御/回避スキルの能動使用: 選択した敵スキルより速度が上なら、そのスキルに対して先に使用(奪取)する */
-      const dt = slot.dtarget, du = dt && this.U(dt.u), ds = du && du.alive && !(du.stag > 0) ? du.slots[dt.s] : null;
-      if (ds && ds.skill && ds.skill.kind === 'atk' && !ds.used && !ds.canceled && this.stealable(u, slot, du, ds)) {
-        slot.used = true; this.noteUse(u, slot); ds.used = true; ds.pulled = true; this.noteUse(du, ds);
-        this.clash(act, { u: du, slot: ds }, true);
-        this.afterSkill(u); this.checkOver(); return;
-      }
-      slot.used = true; if (sk.kind) this.push({ t: 'fizzle', u: u.id, i: slot.i }); return;
-    }
     const tu = this.retarget(act); if (!tu) return;
     slot.used = true; this.noteUse(u, slot);
     if (sk.ego) {
@@ -1897,12 +2003,7 @@ class Battle {
     this.push({ t: 'clashEnd', w: this.ref(W), l: this.ref(L), n });
     const wsk = W.slot.skill, lsk = L.slot.skill;
     for (const f of wsk.fx) if (f.t === 'win') this.applyFx(f, W.u, L.u, null, wsk);
-    let mul = 1, defExtra = 0;
-    if (wsk.kind === 'guard' || wsk.kind === 'evade') { mul = .8; this.adjSp(W.u, wsk.kind === 'evade' ? 8 : 6); if (wsk.kind === 'evade') this.heal(W.u, W.u.maxHp * .04); this.pop(W.u, wsk.kind === 'evade' ? '回避成功' : '防御成功', '#9fd0ff'); }
-    if (wsk.kind === 'counter') { mul = 1.3; this.pop(W.u, '反撃', '#ffb347'); }
-    if (['guard', 'evade', 'counter'].includes(wsk.kind)) this.fireHook(W.u, 'defWin', { tgt: L.u });
-    if (lsk.kind === 'guard') { defExtra = lsk.red || .45; }
-    this.hitSeq(W, L.u, n, { mul, defExtra });
+    this.hitSeq(W, L.u, n, {});
     this.push({ t: 'atkEnd', u: W.u.id });
     if (W.u !== A.u) this.afterSkill(A.u); else this.afterSkill(B.u);
     this.afterSkill(W.u);
@@ -1943,14 +2044,21 @@ class Battle {
       s.dealt = k; s.key = k; s.skill = a.kit[k]; s.egoV = null;
     });
   }
+  pickW(pool) {
+    let tot = 0; pool.forEach(p => tot += p.w); let x = this.r() * tot, pick = pool[0];
+    for (const p of pool) { x -= p.w; if (x <= 0) { pick = p; break; } }
+    return pick;
+  }
   planEnemy(e) {
     const pool = e.skills.filter(s => !s.ph || s.ph <= e.thrIdx);
     const aSlots = []; this.alive('A').forEach(a => a.slots.forEach(s => aSlots.push({ u: a, s })));
     const taken = new Set();
     e.slots.forEach(s => {
-      let tot = 0; pool.forEach(p => tot += p.w); let x = this.r() * tot, pick = pool[0];
-      for (const p of pool) { x -= p.w; if (x <= 0) { pick = p; break; } }
+      let pick = this.pickW(pool);
+      /* 既にバリアが厚いのに防御を重ねない */
+      if (pick.kind === 'guard' && (e.bar || 0) > e.maxHp * .15) { const alt = pool.filter(p => p.kind !== 'guard'); if (alt.length) pick = this.pickW(alt); }
       s.skill = pick; s.key = 'e';
+      if (isDefSk(pick)) { s.target = { u: e.id, s: null }; s.dtarget = null; return; }   /* 回避・防御・反撃: 標的は不要 */
       const cand = aSlots.filter(c => !c.u.stag);
       if (cand.length) {
         const wts = cand.map(c => taken.has(c.u.id + ':' + c.s.i) ? 1 : 4); let T = wts.reduce((a, b) => a + b, 0), y = this.r() * T, ch = cand[0];
@@ -1961,10 +2069,10 @@ class Battle {
   }
   autoTargets(only) {
     const eSlots = []; this.alive('E').forEach(e => { if (!e.stag) e.slots.forEach(s => { if (!s.canceled) eSlots.push({ u: e, s }); }); });
-    const used = new Set();
+    const used = new Set(), dused = new Set();
     const mine = []; this.alive('A').forEach(a => a.slots.forEach(s => mine.push({ u: a, s })));
     mine.sort((a, b) => b.s.spd - a.s.spd || a.s.tie - b.s.tie);
-    if (only) mine.forEach(m => { if (!only(m) && m.s.target && m.s.target.s != null) used.add(m.s.target.u + ':' + m.s.target.s); });
+    if (only) mine.forEach(m => { if (!only(m) && m.s.target && m.s.target.s != null) used.add(m.s.target.u + ':' + m.s.target.s); if (!only(m) && m.s.dtarget) dused.add(m.s.dtarget.u + ':' + m.s.dtarget.s); });
     /* 先に「相互指定」(敵スキルがこの味方スキルを狙っている)の組を確保し、速度奪取の横取りで潰れないようにする */
     const pre = new Set();
     for (const m of mine) {
@@ -1977,17 +2085,20 @@ class Battle {
       if (only && !only(m)) continue;
       if (pre.has(m)) continue;
       if (m.u.panic > 0) { const f = this.alive('E'); const e = f[this.ri(0, f.length - 1)]; m.s.target = { u: e.id, s: null }; continue; }
-      if (m.s.skill && m.s.skill.kind !== 'atk' && !m.s.skill.ego) {
+      if (m.s.skill && isDefSk(m.s.skill)) {
         m.s.target = { u: m.u.id, s: null }; m.s.dtarget = null;
-        const cands = eSlots.filter(c => c.s.skill && c.s.skill.kind === 'atk' && !c.s.used && !used.has(c.u.id + ':' + c.s.i) && c.s.target && c.s.target.u === m.u.id);
-        cands.sort((a, b) => ((b.s.target.s === m.s.i) - (a.s.target.s === m.s.i)) || (b.s.spd - a.s.spd));
-        const pick = cands.find(c => m.s.spd > c.s.spd) || cands[0];
-        if (pick) { m.s.dtarget = { u: pick.u.id, s: pick.s.i }; used.add(pick.u.id + ':' + pick.s.i); }
+        if (m.s.skill.kind === 'guard') continue;   /* 防御はバリアを張るだけ(指定は不要) */
+        /* 回避・反撃: 自分を狙う敵の攻撃のうち、一番強いものに備える */
+        const thr = c => c.s.skill.nC * (c.s.skill.base + c.s.skill.cp * c.s.skill.nC / 2);
+        const cands = eSlots.filter(c => c.s.skill && !isDefSk(c.s.skill) && !c.s.used && !dused.has(c.u.id + ':' + c.s.i) && c.s.target && c.s.target.u === m.u.id);
+        cands.sort((a, b) => thr(b) - thr(a) || b.s.spd - a.s.spd);
+        const pick = cands[0];
+        if (pick) { m.s.dtarget = { u: pick.u.id, s: pick.s.i }; dused.add(pick.u.id + ':' + pick.s.i); }
         continue;
       }
       let best = null;
       let bestSc = -1;
-      for (const c of eSlots) { if (used.has(c.u.id + ':' + c.s.i)) continue; const stt = this.clashState(m.u, m.s, c.u, c.s); if (stt !== 'mutual' && stt !== 'steal' && stt !== 'def') continue; const sc = (stt === 'mutual' ? 100 : 0) + c.s.spd; if (sc > bestSc) { bestSc = sc; best = c; } }
+      for (const c of eSlots) { if (used.has(c.u.id + ':' + c.s.i)) continue; const stt = this.clashState(m.u, m.s, c.u, c.s); if (stt !== 'mutual' && stt !== 'steal') continue; const sc = (stt === 'mutual' ? 100 : 0) + c.s.spd; if (sc > bestSc) { bestSc = sc; best = c; } }
       if (best) { m.s.target = { u: best.u.id, s: best.s.i }; used.add(best.u.id + ':' + best.s.i); continue; }
       const en = this.alive('E').sort((a, b) => (b.stag > 0) - (a.stag > 0) || a.hp / a.maxHp - b.hp / b.maxHp)[0];
       if (en) m.s.target = { u: en.id, s: null };
@@ -2018,7 +2129,7 @@ class Battle {
     s.key = key;
     if (key === 'ego') { s.egoV = u.sp >= 0 ? 'aw' : 'co'; s.skill = u.ego[s.egoV]; } else { s.skill = u.kit[key]; s.egoV = null; }
     s.dtarget = null;
-    if (s.skill.kind !== 'atk' && !s.skill.ego) { s.target = { u: u.id, s: null }; if (!this.manual) this.autoTargets(m => m.s === s); }
+    if (isDefSk(s.skill)) { s.target = { u: u.id, s: null }; if (!this.manual) this.autoTargets(m => m.s === s); }
     else if (this.manual) { if (s.target && s.target.u === u.id) s.target = null; }
     else if (!s.target || s.target.u === u.id) this.autoTargets(m => m.s === s);
     return true;
@@ -2032,6 +2143,7 @@ class Battle {
   resolve() {
     this.ev = []; this.commit();
     this.push({ t: 'resolveStart' });
+    this.assignEnemyReact(); this.activateGuards();   /* 防御のバリアは解決の開始時に張られる */
     const acts = [];
     this.units.forEach(u => { if (u.alive) u.slots.forEach(s => acts.push({ u, slot: s })); });
     acts.sort((a, b) => b.slot.spd - a.slot.spd || a.slot.tie - b.slot.tie);
@@ -3795,7 +3907,7 @@ class BattleView {
     const z = REST_Z;
     return {
       u, x, y, hx: x, hy: y, ox: 0, oy: 0, sc, face, t0: Math.random() * 10, mv: null, bl: null, cur: null, expr: 'n', exprT: 0, flash: 0, kneel: 0, alpha: 1, dead: false, glow: 0, d: null,
-      frOv: null, frUntil: 0, hpv: u.hp, hpg: u.hp, spv: u.sp, jy: 0, lean: 0, sq: 0, hh, ghostOn: false, gT: 0, ghosts: [], trail: [], trailCol: '#fff', auraT: 0, die: 0, dizzy: 0, hitT: 0,
+      frOv: null, frUntil: 0, hpv: u.hp, hpg: u.hp, spv: u.sp, barv: 0, jy: 0, lean: 0, sq: 0, hh, ghostOn: false, gT: 0, ghosts: [], trail: [], trailCol: '#fff', auraT: 0, die: 0, dizzy: 0, hitT: 0,
       sp: { x: 0, vx: 0, y: 0, vy: 0, r: 0, vr: 0, s: 0, vs: 0 },
       /* 画面座標(待機カメラ時)。UIオーバーレイ用 */
       px: (x - REST_X) * z + BW / 2, py: (y - REST_Y) * z + BH / 2, ph: hh * z, pw: Math.max(96, 250 * sc * z)
@@ -3869,6 +3981,7 @@ class BattleView {
       const d = v.d; if (!d) continue;
       const kk = 1 - Math.pow(.0008, dt); v.hpv += (d.hp - v.hpv) * kk * 1.4; v.spv += (d.sp - v.spv) * kk;
       if (Math.abs(v.hpv - d.hp) < .4) v.hpv = d.hp;
+      { const tb = d.bar || 0; v.barv += (tb - v.barv) * kk * 1.4; if (Math.abs(v.barv - tb) < .4) v.barv = tb; }
       if (v.hpg < v.hpv) v.hpg = v.hpv; else v.hpg += (v.hpv - v.hpg) * Math.min(1, dt * 2.2);
       v.dizzy += dt * (d.stag > 0 ? 1 : 0);
       // 現在の体の動き・軌跡・残像
@@ -3935,7 +4048,7 @@ class BattleView {
   }
   slashFx(x, y, type, col, dir, big) { /* 互換用 */ this.hitFx(x, y, type, col, dir, big, 0); }
   num(vu, text, col, size, o) { o = o || {}; this.addFx({ k: 'num', x: vu.x + vu.sp.x * .5 + (o.dx || (Math.random() - .5) * 40), y: vu.y - vu.hh * (o.h || .62) + (o.dy || 0), text, col, size, dur: o.dur || 1.0, sub: o.sub, subc: o.subc, crit: o.crit, stroke: o.stroke || '#10060c' }); }
-  coinPop(vu, heads, sin) { this.addFx({ k: 'coin', x: vu.x + vu.sp.x, y: vu.y - vu.hh - 22, heads, col: SIN[sin] ? SIN[sin].c : '#ffd479', dur: .8 }); }
+  coinPop(vu, heads, sin, dx) { this.addFx({ k: 'coin', x: vu.x + vu.sp.x + (dx || 0), y: vu.y - vu.hh - 22, heads, col: SIN[sin] ? SIN[sin].c : '#ffd479', dur: .8 }); }
   banner(text, col, dur, sub) { this.banners.push({ text, col: col || '#ffd479', dur: (dur || 1.2), age: 0, sub }); }
   kick(x, y, z) { this.cam.kx += x; this.cam.ky += y; this.cam.pz += z || 0; }
   kickShake(mag, ang) { this.shakeV = Math.max(this.shakeV, mag); this.shakeA = ang || 0; }
@@ -3961,12 +4074,14 @@ class BattleView {
       case 'res': { this.syncEv(ev); await this.wait(0); break; }
       case 'dot': {
         this.syncEv(ev); const v = this.vus[ev.u]; const c = ev.k === 'burn' ? '#ff8a3d' : ev.k === 'bleed' ? '#ff4d6a' : ev.k === 'burst' ? '#c9b8ff' : '#ff9ac0';
-        this.num(v, ev.v, c, 26, { h: .6, sub: ev.k === 'burn' ? '灼熱' : ev.k === 'bleed' ? '出血' : ev.k === 'burst' ? '振動爆発' : '', subc: c });
-        v.flash = .6; this.burst(v.x + v.sp.x, v.y - v.hh * .5, c, 12, 150); this.kickShake(5, Math.random() * TAU); v.sp.vs -= 2.4; v.sp.vr -= 2;
-        if (ev.k === 'burn') this.spark(v.x, v.y - v.hh * .4, '#ffb347', 14, { jx: 50, vy: -140, life: .7, size: 4, g: -60, shape: 'ember' });
-        if (ev.k === 'bleed') this.spark(v.x, v.y - v.hh * .5, '#e0314b', 12, { speed: 150, life: .8, size: 3.4, g: 460, shape: 'drop' });
-        if (ev.k === 'burst') { this.ring(v.x, v.y - v.hh * .5, c, 120, .5); this.star(v.x, v.y - v.hh * .5, 90, c, .4); }
-        this.sfx(ev.k === 'burst' ? 'burst' : 'dot'); await this.wait(220); break;
+        if (ev.v > 0) this.num(v, ev.v, c, 26, { h: .6, sub: ev.k === 'burn' ? '灼熱' : ev.k === 'bleed' ? '出血' : ev.k === 'burst' ? '振動爆発' : '', subc: c });
+        if (ev.ab > 0) { this.num(v, '防壁 ' + (ev.v > 0 ? '-' : '') + ev.ab, '#9fd0ff', ev.v > 0 ? 14 : 22, { h: .6, dy: ev.v > 0 ? 28 : 0 }); this.ring(v.x, v.y - v.hh * .5, '#9fd0ff', 80, .35); }
+        if (ev.bb) { this.addFx({ k: 'tag', x: v.x + v.sp.x, y: v.y - v.hh - 34, text: 'バリア破壊!', col: '#ffffff', dur: 1.0 }); this.sfx('shieldBreak'); }
+        if (ev.v > 0) { v.flash = .6; this.burst(v.x + v.sp.x, v.y - v.hh * .5, c, 12, 150); this.kickShake(5, Math.random() * TAU); v.sp.vs -= 2.4; v.sp.vr -= 2;
+          if (ev.k === 'burn') this.spark(v.x, v.y - v.hh * .4, '#ffb347', 14, { jx: 50, vy: -140, life: .7, size: 4, g: -60, shape: 'ember' });
+          if (ev.k === 'bleed') this.spark(v.x, v.y - v.hh * .5, '#e0314b', 12, { speed: 150, life: .8, size: 3.4, g: 460, shape: 'drop' });
+          if (ev.k === 'burst') { this.ring(v.x, v.y - v.hh * .5, c, 120, .5); this.star(v.x, v.y - v.hh * .5, 90, c, .4); } }
+        this.sfx(ev.v <= 0 ? 'shieldHit' : ev.k === 'burst' ? 'burst' : 'dot'); await this.wait(220); break;
       }
       case 'ego': await this.cutin(ev); break;
       case 'clash': await this.beginClash(ev); break;
@@ -3976,6 +4091,8 @@ class BattleView {
       case 'coin': await this.coinHit(ev); break;
       case 'atkEnd': await this.endAttack(ev); break;
       case 'fizzle': { await this.wait(30); break; }
+      case 'guard': await this.guardFx(ev); break;
+      case 'react': await this.reactFx(ev); break;
       case 'stagger': await this.stagger(ev); break;
       case 'die': await this.die(ev); break;
       case 'panic': await this.panic(ev); break;
@@ -4147,6 +4264,7 @@ class BattleView {
     const sk = at.sk, ci = ev.ci == null ? at.n : ev.ci, nC = sk ? sk.nC : 1; at.n++;
     const col = SIN[ev.sin] ? SIN[ev.sin].c : '#ffffff';
     this.coinPop(src, ev.flip, ev.sin);
+    { const fe = ev.fe || (ev.ef && ev.ef.fe); if (fe) fe.forEach((f, i, a) => this.coinPop(dst, f, dst.u.sinc || ev.sin, (i - (a.length - 1) / 2) * 26)); }   /* 回避側のコイン */
     let def;
     if (isImgUnit(src.u)) { def = imgSkillDef(src.u.look, sk, ci, nC, at.seed); src.glow = .9; }
     else if (src.u.isAlly) { const kind = sk && ['guard', 'evade', 'counter'].includes(sk.kind) ? sk.kind : null; def = SWING[pickSwing(src.u.look.w, ev.type, ci, nC, at.seed, kind)]; src.glow = .9; }
@@ -4173,23 +4291,37 @@ class BattleView {
   }
   /* 命中の総合演出 */
   impact(src, dst, ev, def, big, col) {
-    if (ev.miss) { dst.sp.vx += (src.hx < dst.hx ? 1 : -1) * 260; dst.sp.vr += .6; this.num(dst, '見切り', '#bfe3ff', 26, { sub: '無効', subc: '#bfe3ff' }); this.ring(dst.x, dst.y - dst.hh * .5, '#bfe3ff', 70, .3); return; }
-    const dir = src.hx < dst.hx ? 1 : -1, heavy = !!def.heavy || big;
+    if (ev.miss) {
+      const evd = ev.miss === 2;
+      dst.sp.vx += (src.hx < dst.hx ? 1 : -1) * (evd ? 420 : 260); dst.sp.vr += .6; if (evd) dst.sp.vy -= 150;
+      this.num(dst, evd ? '回避' : '見切り', '#bfe3ff', 26, { sub: evd ? `威力 ${ev.pe}≧${ev.power}` : '無効', subc: '#bfe3ff' }); this.ring(dst.x, dst.y - dst.hh * .5, '#bfe3ff', 70, .3);
+      if (evd) { this.spark(dst.x, dst.y - dst.hh * .5, '#bfe3ff', 10, { jx: 60, vy: -60, life: .5, size: 3, shape: 'streak' }); this.sfx('dodge'); }
+      return;
+    }
+    const full = (ev.ab || 0) > 0 && !ev.dmg && !ev.extra;   /* バリアが全て吸収した */
+    const dir = src.hx < dst.hx ? 1 : -1, heavy = (!!def.heavy || big) && !full;
     const px = dst.x + dst.sp.x * .3, py = dst.y - dst.hh * (.5 + Math.random() * .1);
     const ang0 = def.ang != null ? def.ang : 0, ang = dir > 0 ? ang0 : Math.PI - ang0;
     this.hitFx(px, py, ev.type, col, dir, heavy, ang);
     this.skillFx(src, ev, px, py, col, dir, heavy, ang, dst.y);
-    this.sinFx(px, py, ev.sin, big, dir, dst.y);
-    this.react(dst, dir, big, ev.type, def);
-    this.kick(dir * (heavy ? 14 : 6), heavy ? -3 : -1, heavy ? .035 : .012); this.kickShake(heavy ? 13 : 7, ang);
-    this.hold = heavy ? 105 : 42; this.flash = Math.max(this.flash, big ? .2 : .06); if (big) this.chroma = .6;
+    this.sinFx(px, py, ev.sin, big && !full, dir, dst.y);
+    if (full) { dst.sp.vx += dir * 110; dst.flash = .3; this.ring(px, py, '#9fd0ff', 100, .4); this.star(px, py, 90, '#bfe4ff', .3); }
+    else this.react(dst, dir, big, ev.type, def);
+    this.kick(dir * (full ? 3 : heavy ? 14 : 6), heavy ? -3 : -1, heavy ? .035 : .012); this.kickShake(full ? 4 : heavy ? 13 : 7, ang);
+    this.hold = heavy ? 105 : 42; this.flash = Math.max(this.flash, big && !full ? .2 : .06); if (big && !full) this.chroma = .6;
     if (heavy) { this.speed = 1; this.spx = w2sx(px, this.cam, this.cam.z); this.spy = w2sy(py, this.cam, this.cam.z); }
-    if (dst.u.isAlly) this.hurt = Math.min(1, this.hurt + (big ? .8 : .45));
+    if (dst.u.isAlly && !full) this.hurt = Math.min(1, this.hurt + (big ? .8 : .45));
     const T = RES_TIER.find(t => t.k === ev.tier) || RES_TIER[2];
     const sz = 24 + Math.min(26, ev.dmg / 9) + (ev.tier === 'F' ? 8 : ev.tier === 'W' ? 4 : ev.tier === 'I' ? -4 : 0);
-    this.num(dst, ev.dmg, ev.crit ? '#ffe34a' : T.c, sz, { sub: ev.crit ? 'CRITICAL' : ev.tier === 'F' ? '致命' : ev.tier === 'W' ? '弱点' : ev.tier === 'I' ? '耐性' : '', subc: ev.crit ? '#ffe34a' : T.c, dx: (Math.random() - .5) * 50, crit: ev.crit });
-    if (ev.extra) this.num(dst, '+' + ev.extra, ev.dmg ? '#ff5fa2' : '#fff', 18, { dy: 28, sub: '亀裂', subc: '#ff5fa2' });
-    this.sfx(ev.type === 'pierce' ? 'pierce' : ev.type === 'blunt' ? 'blunt' : 'slash', { big, heads: ev.flip });
+    if (full) this.num(dst, '防壁 ' + ev.ab, '#9fd0ff', 24, { sub: '吸収', subc: '#bfe4ff', dx: (Math.random() - .5) * 40 });
+    else {
+      this.num(dst, ev.dmg, ev.crit ? '#ffe34a' : T.c, sz, { sub: ev.crit ? 'CRITICAL' : ev.tier === 'F' ? '致命' : ev.tier === 'W' ? '弱点' : ev.tier === 'I' ? '耐性' : '', subc: ev.crit ? '#ffe34a' : T.c, dx: (Math.random() - .5) * 50, crit: ev.crit });
+      if (ev.ab > 0) this.num(dst, '防壁 -' + ev.ab, '#9fd0ff', 14, { dy: 30 });
+      if (ev.extra) this.num(dst, '+' + ev.extra, ev.dmg ? '#ff5fa2' : '#fff', 18, { dy: 28, sub: '亀裂', subc: '#ff5fa2' });
+    }
+    if (ev.bb) { this.addFx({ k: 'tag', x: dst.x + dst.sp.x, y: dst.y - dst.hh - 34, text: 'バリア破壊!', col: '#ffffff', dur: 1.0 }); this.burst(px, py, '#9fd0ff', 18, 300, { shape: 'shard' }); this.ring(dst.x, dst.y - dst.hh * .5, '#ffffff', 140, .45); this.sfx('shieldBreak'); }
+    if (ev.ef) this.num(dst, '回避失敗', '#ffc0c0', 15, { dy: -32, sub: `威力 ${ev.ef.pe}<${ev.power}`, subc: '#ffc0c0' });
+    if (full) this.sfx('shieldHit'); else this.sfx(ev.type === 'pierce' ? 'pierce' : ev.type === 'blunt' ? 'blunt' : 'slash', { big, heads: ev.flip });
   }
   /* 被弾リアクション(スプリングで弾む) */
   react(dst, dir, big, type, def) {
@@ -4302,6 +4434,22 @@ class BattleView {
     const list = [at.a, at.b].filter(Boolean);
     await Promise.all(list.map(v => this.home(v, 240)));
     this.att = null; this.camReset(); await this.wait(80);
+  }
+  /* ---------- 防御・回避・反撃 ---------- */
+  async guardFx(ev) {
+    this.syncEv(ev); const v = this.vus[ev.u]; if (!v) return;
+    const x = v.x + v.sp.x, y = v.y - v.hh * .5, col = SIN[ev.sin] ? SIN[ev.sin].c : '#9fd0ff';
+    this.addFx({ k: 'tag', x, y: v.y - v.hh - 34, text: '防御', col: '#9fd0ff', dur: 1.1 });
+    (ev.fe || []).forEach((f, i, a) => this.coinPop(v, f, ev.sin, (i - (a.length - 1) / 2) * 26));
+    this.num(v, 'バリア +' + ev.v, '#9fd0ff', 22, { h: .8, sub: '威力 ' + ev.power, subc: '#bfe4ff' });
+    this.ring(x, y, '#9fd0ff', 130, .6); this.ring(x, y, col, 90, .4); this.star(x, y, 120, '#bfe4ff', .35);
+    this.addFx({ k: 'shield', x, y, dur: .9 });
+    this.sfx('shield'); await this.wait(460);
+  }
+  async reactFx(ev) {
+    this.syncEv(ev); const v = this.vus[ev.u]; if (!v) return;
+    this.addFx({ k: 'tag', x: v.x + v.sp.x, y: v.y - v.hh - 34, text: ev.k === 'evade' ? '回避' : '反撃', col: ev.k === 'evade' ? '#bfe3ff' : '#ffb347', dur: .9 });
+    this.ring(v.x, v.y - v.hh * .5, ev.k === 'evade' ? '#bfe3ff' : '#ffb347', 80, .35); await this.wait(120);
   }
   /* ---------- 混乱 ---------- */
   async stagger(ev) {
@@ -4496,6 +4644,13 @@ class BattleViewDraw {
     if (u.isAlly) { g.addColorStop(0, '#2a9d8f'); g.addColorStop(1, '#7ee08a'); } else { g.addColorStop(0, '#a01a34'); g.addColorStop(1, '#ff7a4a'); }
     c.fillStyle = g; c.fillRect(x, y, w * f, h);
     c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x, y, w * f, h * .38);
+    // バリア: HPバーの下側に水色の帯(バリアが残っている間、HPへのダメージは無効)
+    const bv = v.barv || 0;
+    if (bv > .5) {
+      const bw = clamp(bv / mx, 0, 1) * w, g2 = c.createLinearGradient(0, y, 0, y + h); g2.addColorStop(0, 'rgba(225,246,255,.96)'); g2.addColorStop(1, 'rgba(84,166,236,.96)');
+      c.fillStyle = 'rgba(160,215,255,.3)'; c.fillRect(x, y, bw, h * .56); c.fillStyle = g2; c.fillRect(x, y + h * .56, bw, h * .44);
+      c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x, y + h * .56, bw, 1.4); c.fillRect(x + bw - 1.5, y - 1, 1.5, h + 2);
+    }
     // 混乱ゾーン(最後の混乱線より下は常に色が変わる) と 次の混乱線までの"削る区間"
     const nx = u.thr[ti];
     if (nx != null && f > nx) {
@@ -4515,9 +4670,11 @@ class BattleViewDraw {
     });
     if (o.num) {
       const hp = Math.ceil(v.hpv); c.save(); c.font = FONT(700, h >= 14 ? 11.5 : 10.5); c.textAlign = 'center';
-      const s = `${hp}`, sub = ` / ${mx}`; const w1 = c.measureText(s).width; c.font = FONT(500, 9.5); const w2 = c.measureText(sub).width, tx = x + w / 2 - (w1 + w2) / 2;
+      const s = `${hp}`, sub = ` / ${mx}`, bs = bv > .5 ? ` +${Math.ceil(bv)}` : ''; const w1 = c.measureText(s).width; c.font = FONT(500, 9.5); const w2 = c.measureText(sub).width, w3 = bs ? c.measureText(bs).width : 0, tx = x + w / 2 - (w1 + w2 + w3) / 2;
       c.textAlign = 'left'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = '#08060e'; c.font = FONT(700, h >= 14 ? 11.5 : 10.5); c.strokeText(s, tx, y + h - 2.6); c.fillStyle = '#ffffff'; c.fillText(s, tx, y + h - 2.6);
-      c.font = FONT(500, 9.5); c.strokeText(sub, tx + w1, y + h - 2.6); c.fillStyle = '#d8d0e8'; c.fillText(sub, tx + w1, y + h - 2.6); c.restore();
+      c.font = FONT(500, 9.5); c.strokeText(sub, tx + w1, y + h - 2.6); c.fillStyle = '#d8d0e8'; c.fillText(sub, tx + w1, y + h - 2.6);
+      if (bs) { c.font = FONT(700, 10); c.strokeText(bs, tx + w1 + w2, y + h - 2.6); c.fillStyle = '#9fd8ff'; c.fillText(bs, tx + w1 + w2, y + h - 2.6); }
+      c.restore();
     }
   }
   stagLabel(c, x, y) { const a = .75 + .25 * Math.sin(this.t * 10); c.save(); c.font = FONT2(17); c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = '#2a0a0a'; c.strokeText('混乱', x, y); c.fillStyle = `rgba(255,214,110,${a})`; c.fillText('混乱', x, y); c.restore(); }
@@ -4571,6 +4728,15 @@ class BattleViewDraw {
           if (f.kind === 'note') { c.fillStyle = '#ffffff'; c.font = FONT(700, 34); c.textAlign = 'center'; c.shadowColor = f.col; c.shadowBlur = 14; c.fillText(f.pp < .5 ? '♪' : '♫', x, y + 10); for (let i = 1; i < 4; i++) { c.globalAlpha = .6 / i; c.strokeStyle = f.col; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 14 + i * 12 + f.pp * 18, -.9, .9); c.stroke(); } }
           else { glowDot(c, x, y, 40, f.col, .9); c.globalCompositeOperation = 'source-over'; gear(c, x, y, 13, 8, 5, '#c9a24a', '#fff0b0'); }
           c.restore(); break;
+        }
+        case 'shield': {   // 防御: 半透明のドームが広がる
+          const e = ease.out(Math.min(1, p * 3)), a = p < .55 ? 1 : 1 - (p - .55) / .45, R = 150 * (.55 + .45 * e);
+          c.save(); c.translate(f.x, f.y); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * .7;
+          const g = c.createRadialGradient(0, 0, R * .5, 0, 0, R); g.addColorStop(0, 'rgba(120,200,255,0)'); g.addColorStop(.85, 'rgba(150,215,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,.9)');
+          c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, R * .78, R, 0, 0, TAU); c.fill();
+          c.globalAlpha = a * .8; c.strokeStyle = 'rgba(215,242,255,.95)'; c.lineWidth = 2;
+          for (let i = 0; i < 6; i++) { const an = i * TAU / 6 + p * .9; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(an) * R * .78, Math.sin(an) * R); c.stroke(); }
+          c.beginPath(); c.ellipse(0, 0, R * .78, R, 0, 0, TAU); c.stroke(); c.restore(); break;
         }
         case 'glass': { const e = ease.out(Math.min(1, p * 3.2)), a = p < .5 ? 1 : 1 - (p - .5) / .5; c.save(); c.translate(f.x, f.y); c.lineCap = 'round'; c.globalAlpha = a; f.a.forEach((r, i) => { let x = 0, y = 0, an = r[0]; const L = 340 * r[1] * e, n = 6; c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); for (let j = 1; j <= n; j++) { an += Math.sin(i * 7.1 + j * 2.3) * .28; x += Math.cos(an) * L / n; y += Math.sin(an) * L / n; c.lineTo(x, y); } c.stroke(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = rgba(f.col, .6); c.lineWidth = 5; c.stroke(); c.globalCompositeOperation = 'source-over'; }); c.restore(); break; }
         case 'num': {
@@ -4649,6 +4815,7 @@ class BattleViewDraw {
     // 混乱線のラベル
     u.thr.forEach((th, i) => { if (i < ti) return; const X = x + w * th, next = i === ti; outText(c, `混乱 ${Math.round(th * 100)}%`, X, y + 40, 11, next ? '#ffd479' : '#e8e0f4', { lw: 3.4 }); });
     const nx = u.thr[ti]; if (nx != null && d.stag <= 0) outText(c, `混乱まで ${Math.max(0, Math.ceil(v.hpv - u.maxHp * nx)).toLocaleString()}`, x, y + 40, 12, '#ffd479', { al: 'left', lw: 3.4 });
+    if ((v.barv || 0) > .5) outText(c, `防壁 ${Math.ceil(v.barv).toLocaleString()}`, x + w, y + 40, 13, '#9fd8ff', { al: 'right', lw: 3.4 });
     if (d.stag > 0) this.stagLabel(c, BW / 2, y + 56);
     d.st.forEach((s, i) => { const ss = ST[s[0]], ix = x + 10 + i * 30, iy = y + 66; c.fillStyle = rgba(ss.c, .95); c.beginPath(); c.arc(ix, iy, 11, 0, TAU); c.fill(); c.strokeStyle = '#08060e'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#10060c'; c.font = FONT(700, 12); c.textAlign = 'center'; c.fillText(ss.g, ix, iy + 4); outText(c, s[1], ix + 10, iy + 17, 11, '#fff', { lw: 3 }); });
     c.restore();
@@ -4819,6 +4986,10 @@ const SFX = (() => {
     panic() { for (let i = 0; i < 4; i++) tone(180 + i * 37, .8, 'sawtooth', .08, { det: i * 14, lp: 1400, rev: .3 }); noise(.5, .16, { fc: 3000, q: 2, to: 800 }); },
     ego() { noise(1.3, .22, { fc: 200, to: 5200, q: .7, atk: .6, rev: .5 }); tone(110, 1.3, 'sawtooth', .14, { to: 440, lp: 1600, atk: .8 }); tone(220, 1.3, 'sawtooth', .08, { to: 880, lp: 2400, atk: .9 }); },
     egoHit() { tone(60, 1, 'sine', .55, { to: 28 }); noise(.6, .35, { fc: 2200, to: 300, rev: .7 }); [523, 784, 1047, 1568].forEach((f, i) => tone(f, 1.2, 'triangle', .1, { rev: .8, at: ctx.currentTime + i * .02 })); },
+    dodge() { noise(.2, .12, { fc: 500, to: 3800, q: .8 }); tone(1320, .14, 'triangle', .07, { at: ctx.currentTime + .04, to: 1980 }); },
+    shield() { [660, 990, 1480].forEach((f, i) => tone(f, .5, 'sine', .08, { at: ctx.currentTime + i * .05, rev: .5 })); noise(.3, .06, { fc: 2400, to: 6000, q: 1 }); },
+    shieldHit() { tone(1900, .1, 'triangle', .1, { to: 1200, rev: .3 }); tone(300, .12, 'sine', .14, { to: 160 }); },
+    shieldBreak() { noise(.35, .2, { fc: 5000, to: 800, rev: .4 }); [1568, 1175, 784].forEach((f, i) => tone(f, .3, 'triangle', .09, { at: ctx.currentTime + i * .04, to: f * .6 })); },
     buff() { tone(880, .1, 'triangle', .09); tone(1320, .16, 'triangle', .08, { at: ctx.currentTime + .07, rev: .3 }); },
     debuff() { tone(400, .16, 'sawtooth', .07, { to: 220, lp: 900 }); },
     heal() { [660, 880, 1320].forEach((f, i) => tone(f, .3, 'sine', .08, { at: ctx.currentTime + i * .07, rev: .5 })); },
@@ -5048,7 +5219,7 @@ class BattleUI {
       <div class="hud-btns"><button class="btn sm" data-b="info">敵情報</button><button class="btn sm" data-b="log">ログ</button><button class="btn sm" data-b="spd">×1</button><button class="btn sm" data-b="auto">AUTO</button><button class="btn sm" data-b="snd">♪</button><button class="btn sm red" data-b="quit">撤退</button></div>
       <div id="ahots"></div><div class="intents" id="intents"></div><div id="hotspots"></div><svg class="arrows" id="arrows"></svg><svg class="arrows" id="dragsvg"></svg><div id="wrbub" hidden></div><div class="menu amenu" id="amenu" hidden></div>
       <div class="cards" id="cards"></div>
-      <div class="side" id="side"><div class="resbar" id="resbar"></div><div class="hint2" id="hint"><b>スロットを敵スキルへドラッグ</b>して標的を指定<br><b>自分の速度 &gt; 敵スキルの速度</b>なら、他と合戦中の敵スキルも<b>奪取</b>できます<br>敵本体へドラッグで直接攻撃 / タップでスキル変更<br>回避・防御も敵スキルを選べます</div><button class="btn pri startbtn" data-b="go"><span>戦闘開始</span><em id="unsetn"></em></button></div>
+      <div class="side" id="side"><div class="resbar" id="resbar"></div><div class="hint2" id="hint"><b>スロットを敵スキルへドラッグ</b>して標的を指定<br><b>自分の速度 &gt; 敵スキルの速度</b>なら、他と合戦中の敵スキルも<b>奪取</b>できます<br>敵本体へドラッグで直接攻撃 / タップでスキル変更<br><b>回避・反撃</b>は自分を狙う敵スキルへドラッグで指定(省略可) / <b>防御</b>はバリア<br>回避・防御・反撃は<b>合戦しません</b></div><button class="btn pri startbtn" data-b="go"><span>戦闘開始</span><em id="unsetn"></em></button></div>
       <div class="menu" id="menu" hidden></div></div><div id="result" hidden></div></div>`;
     this.stage = $('#stage'); this.hud = $('#hud');
     this.view = new BattleView($('#bcv'));
@@ -5085,7 +5256,7 @@ class BattleUI {
     this.B.side('A').forEach((u, idx) => {
       const sc = SIN[u.sinc], el = document.createElement('div'); el.className = 'bcard'; el.dataset.u = u.id; el.style.setProperty('--sin', sc.c); el.style.setProperty('--sind', sc.d); el.style.setProperty('--i', idx);
       el.innerHTML = `<div class="rail"></div><div class="top"><div class="ptw"><canvas class="pt" width="120" height="120"></canvas><span class="sinb">${sc.n}</span></div><div class="info"><div class="nm"><b>${esc(u.name)}</b><span class="lv">Lv${u.lv}</span></div><div class="rtb">${rtBadges(u)}</div>
-        <div class="bar hp"><i class="g"></i><i class="f"></i><i class="z"></i><span class="tls"></span><span class="hpn"></span></div>
+        <div class="bar hp"><i class="g"></i><i class="f"></i><i class="b"></i><i class="z"></i><span class="tls"></span><span class="hpn"></span></div>
         <div class="hpsub"><span class="tgt"></span></div>
         <div class="bar sp"><i></i><span class="spn"></span></div></div></div>
         <div class="stl"></div><div class="slots"></div>`;
@@ -5102,12 +5273,13 @@ class BattleUI {
     $('#turnN').textContent = (B.turn || 1) + (B.turnLimit ? '/' + B.turnLimit : '');
     B.side('A').forEach(u => {
       const el = $(`.bcard[data-u="${u.id}"]`); if (!el) return; const vu = v.vus[u.id], d = vu.d; if (!d) return;
-      const hp = Math.round(vu.hpv), ti = d.ti | 0, key = hp + '|' + Math.round(vu.spv) + '|' + d.stag + '|' + d.panic + '|' + d.alive + '|' + ti + '|' + d.st.map(s => s.join('.')).join();
+      const hp = Math.round(vu.hpv), ti = d.ti | 0, bar = Math.round(vu.barv || 0), key = hp + '|' + bar + '|' + Math.round(vu.spv) + '|' + d.stag + '|' + d.panic + '|' + d.alive + '|' + ti + '|' + d.st.map(s => s.join('.')).join();
       if (hp < (this.prevHp[u.id] || 0) - 0) { el.classList.remove('hurt'); void el.offsetWidth; el.classList.add('hurt'); }
       this.prevHp[u.id] = hp;
       if (this.cache[u.id] === key && Math.abs(vu.hpg - vu.hpv) < .5) return; this.cache[u.id] = key;
       $('.bar.hp i.f', el).style.width = (100 * clamp(vu.hpv / u.maxHp, 0, 1)) + '%'; $('.bar.hp i.g', el).style.width = (100 * clamp(vu.hpg / u.maxHp, 0, 1)) + '%';
       const th = u.thr.filter((t, i) => i >= ti);
+      $('.bar.hp i.b', el).style.width = (100 * clamp((vu.barv || 0) / u.maxHp, 0, 1)) + '%';
       $('.bar.hp i.z', el).style.width = th.length ? (th[0] * 100) + '%' : '0%';
       const tls = $('.tls', el), sig = th.join(','); if (tls.dataset.sig !== sig) { tls.dataset.sig = sig; tls.innerHTML = th.map(t => `<b style="left:${t * 100}%"></b>`).join(''); }
       el.classList.toggle('near', !!th.length && d.alive && !d.stag && vu.hpv / u.maxHp - th[0] < .12);
@@ -5117,7 +5289,7 @@ class BattleUI {
         if (el.dataset.ex !== ex) { el.dataset.ex = ex; const c2 = $('canvas.pt', el), ctx = c2.getContext('2d'); ctx.clearRect(0, 0, c2.width, c2.height); ctx.drawImage(portrait(u.look, u.key, 120, 120, 'face', ex), 0, 0); }
       }
       const sp = vu.spv, sb = $('.bar.sp i', el); sb.className = sp < 0 ? 'neg' : ''; sb.style.left = sp >= 0 ? '50%' : (50 + sp / 45 * 50) + '%'; sb.style.width = (Math.abs(sp) / 45 * 50) + '%';
-      $('.hpn', el).innerHTML = `<b>${hp}</b><small>/${u.maxHp}</small>`; $('.spn', el).textContent = `SP ${Math.round(vu.spv)}`;
+      $('.hpn', el).innerHTML = `<b>${hp}</b><small>/${u.maxHp}</small>${bar > 0 ? `<em class="barn">+${bar}</em>` : ''}`; $('.spn', el).textContent = `SP ${Math.round(vu.spv)}`;
       el.classList.toggle('dead', !d.alive); el.classList.toggle('stag', d.stag > 0 && d.alive); el.classList.toggle('pan', d.panic > 0 && d.alive); el.dataset.st = d.panic > 0 ? 'パニック' : '混乱';
       $('.stl', el).innerHTML = d.st.map(s => `<span class="stic" title="${ST[s[0]].n} ${s[1]}/${s[2]}" style="background:${ST[s[0]].c}">${ST[s[0]].g}</span>`).join('');
     });
@@ -5171,6 +5343,13 @@ class BattleUI {
         if (pr && pr.k === 'steal') { mk = ' ⚔奪'; cl = ' stl'; } else if (pr && pr.k === 'pulled') { mk = ' ⚔引'; cl = ' pul'; } else if (pr && pr.k === 'one' && s.target.s != null) { mk = ' ✕' + whyShort(pr.why); cl = ' bad'; b.title += '\n※マッチ不成立: ' + (pr.why || '直接攻撃'); }
         to = `<span class="to${cl}">⇢ 敵${n}${mk}</span>`;
       }
+    } else if (sk.kind === 'guard') {
+      const br = this.B.barrierRange(u, sk); to = `<span class="to dfn">防壁 ${br[0]}〜${br[1]}</span>`; b.title += '\n' + DEF_RULE.guard;
+    } else {
+      const dt = s.dtarget && this.B.dtPending(s) ? s.dtarget : null;
+      if (dt) { const tu = this.B.U(dt.u), n = this.B.side('E').indexOf(tu) + 1; to = `<span class="to dfn">⇢ 敵${n}に備え</span>`; }
+      else to = '<span class="to dfn">⇢ 被弾待ち</span>';
+      b.title += '\n' + DEF_RULE[sk.kind] + '\n(自分を狙う敵スキルへドラッグで、備える攻撃を指定できます)';
     }
     b.innerHTML = `<span class="spd">${s.spd}</span><span class="t"><span class="nm">${esc(sk.n)}</span><span class="cn">${coinsHtml(sk.nC)}<em>${TYN[sk.type] || ''} ${this.B.powerRange(u, sk).join('-')}</em></span></span>${s.key !== s.dealt ? '<span class="sw">変更</span>' : ''}${to}`;
     if (u.panic > 0) b.disabled = true;
@@ -5189,8 +5368,10 @@ class BattleUI {
       const box = document.createElement('div'); box.className = 'itn'; box.style.left = a.x + 'px'; box.style.top = a.y + 'px'; box.insertAdjacentHTML('beforeend', `<div class="en">敵${B.side('E').indexOf(e) + 1} <span class="rtb">${rtBadges(e)}</span></div>`);
       e.slots.forEach(s => {
         if (s.canceled || !s.skill) return; const sc = SIN[s.skill.sin];
-        const c = document.createElement('button'); c.className = 'chip'; c.dataset.e = e.id; c.dataset.s = s.i; c.style.setProperty('--sin', sc.c); c.title = `${s.skill.n} [${TYN[s.skill.type] || ''}]  ${skillLine(s.skill, this.B.powerRange(e, s.skill))}  ${descSkill(s.skill)}`;
-        c.innerHTML = `<span class="spd">${s.spd}</span><span><span class="nm">${esc(s.skill.n)}</span><span class="cn">${coinsHtml(s.skill.nC)} <em>${TYN[s.skill.type] || ''}</em> ${this.B.powerRange(e, s.skill).join('-')}</span></span>`;
+        const df = isDefSk(s.skill), pr = this.B.powerRange(e, s.skill);
+        const c = document.createElement('button'); c.className = 'chip' + (df ? ' dfn' : ''); c.dataset.e = e.id; c.dataset.s = s.i; c.style.setProperty('--sin', sc.c);
+        c.title = df ? `${s.skill.n} [${kindName(s.skill)}]  ${DEF_RULE[s.skill.kind] || ''}  ${descSkill(s.skill)}` : `${s.skill.n} [${TYN[s.skill.type] || ''}]  ${skillLine(s.skill, pr)}  ${descSkill(s.skill)}`;
+        c.innerHTML = `<span class="spd">${s.spd}</span><span><span class="nm">${esc(s.skill.n)}</span><span class="cn">${coinsHtml(s.skill.nC)} <em>${df ? kindName(s.skill) : (TYN[s.skill.type] || '')}</em> ${df && s.skill.kind === 'guard' ? '防壁' + this.B.barrierRange(e, s.skill).join('-') : pr.join('-')}</span></span>`;
         box.appendChild(c);
       });
       root.appendChild(box);
@@ -5206,7 +5387,7 @@ class BattleUI {
     const pred = B.predict(); this.pred = pred;
     const eg = {}; // 狙われ先ごとにまとめる(同じ先への矢印は横にずらす)
     B.alive('E').forEach(e => e.slots.forEach(s => {
-      if (!s.target || s.canceled || !s.skill) return; const ce = $(`.chip[data-e="${e.id}"][data-s="${s.i}"]`); if (!ce) return;
+      if (!s.target || s.canceled || !s.skill || isDefSk(s.skill)) return; const ce = $(`.chip[data-e="${e.id}"][data-s="${s.i}"]`); if (!ce) return;
       const key = s.target.u + ':' + (s.target.s == null ? 'u' : s.target.s); (eg[key] = eg[key] || []).push({ e, s, ce });
     }));
     const hitSlots = [];
@@ -5257,7 +5438,7 @@ class BattleUI {
     $$('.chip').forEach(c => { c.classList.remove('targeted'); delete c.dataset.m; });
     B.alive('E').forEach(e => e.slots.forEach(s => {
       const c = $(`.chip[data-e="${e.id}"][data-s="${s.i}"]`), pe = pred.get(s); if (!c || !pe) return;
-      if (pe.k === 'pulled' || pe.k === 'dsteal') c.dataset.m = pe.p && pe.p.u.isAlly ? '奪取' : '敵に引かれ';
+      if (pe.k === 'pulled') c.dataset.m = pe.p && pe.p.u.isAlly ? '奪取' : '敵に引かれ';
       else if (pe.k === 'steal') c.dataset.m = '敵奪取';
       else if (pe.k === 'clash') c.dataset.m = '合戦';
       else if (pe.k === 'one') c.dataset.m = '直撃';
@@ -5271,7 +5452,8 @@ class BattleUI {
     keys.forEach(k => {
       const sk = k === 'ego' ? (u.sp >= 0 ? u.ego.aw : u.ego.co) : u.kit[k]; const can = B.canChoose(u, s, k), c = B.slotCost(u, s, k);
       const costTxt = k === 'ego' ? `<span class="cost">${SIN[u.ego.sin].n}-3</span>` : c.sin ? `<span class="cost">${SIN[c.sin].n}-1</span>` : k === s.dealt ? '<span class="cost">配布</span>' : '';
-      h += `<button class="mopt ${s.key === k ? 'cur' : ''}" data-k="${k}" style="--sin:${k === 'def' ? '#5b8cff' : SIN[sk.sin].c}" ${can ? '' : 'disabled'}><span class="ic">${KEYN[k]}</span><span><b>${esc(sk.n)} ${costTxt}</b><small>${kindName(sk)}・${TYN[sk.type] || ''} / ${skillLine(sk, B.powerRange(u, sk))}${k === 'ego' ? (u.sp >= 0 ? ' / 覚醒' : ' / 侵蝕') : ''}<br>${esc(descSkill(sk))}</small></span></button>`;
+      const dk = isDefSk(sk), rule = dk ? `<br><span class="rule">${esc(DEF_RULE[sk.kind] || '')}</span>` : '', bar = dk && sk.kind === 'guard' ? ` / バリア ${B.barrierRange(u, sk).join('〜')}` : '';
+      h += `<button class="mopt ${s.key === k ? 'cur' : ''}" data-k="${k}" style="--sin:${k === 'def' ? '#5b8cff' : SIN[sk.sin].c}" ${can ? '' : 'disabled'}><span class="ic">${KEYN[k]}</span><span><b>${esc(sk.n)} ${costTxt}</b><small>${kindName(sk)}・${TYN[sk.type] || ''} / ${skillLine(sk, B.powerRange(u, sk))}${bar}${k === 'ego' ? (u.sp >= 0 ? ' / 覚醒' : ' / 侵蝕') : ''}<br>${esc(descSkill(sk))}${rule}</small></span></button>`;
     });
     m.innerHTML = h; const se = $(`.slot[data-u="${u.id}"][data-i="${s.i}"]`), p = posIn(se, this.stage);
     m.style.left = clamp(p.x - 40, 8, 1280 - 272) + 'px'; m.style.top = Math.max(60, p.y - m.offsetHeight - 8) + 'px';
@@ -5295,6 +5477,8 @@ class BattleUI {
   }
   markSel() { $$('.slot').forEach(b => b.classList.toggle('sel', !!this.sel && +b.dataset.u === this.sel.u && +b.dataset.i === this.sel.i)); }
   /* ---------- ドラッグで標的指定 ---------- */
+  /* 回避・反撃の対象にできるのは「この灯守を狙っている敵の攻撃スキル」 */
+  defOk(u, ts, tu) { return !!(ts && ts.skill && !isDefSk(ts.skill) && !ts.used && !ts.canceled && tu && tu.stag <= 0 && ts.target && ts.target.u === u.id); }
   toStage(cx, cy, r0) {
     const r = r0 || this.stage.getBoundingClientRect(), s = this.scale || 1;
     return this.rot ? { x: (cy - r.top) / s, y: (r.right - cx) / s } : { x: (cx - r.left) / s, y: (cy - r.top) / s };
@@ -5337,6 +5521,7 @@ class BattleUI {
     e.preventDefault(); p.lx = e.clientX; p.ly = e.clientY; p.dirty = true; // 当たり判定とバブル更新は次の描画フレームで1回だけ
   }
   beginDrag(p) {
+    if (p.s.skill && p.s.skill.kind === 'guard') { this.pend = null; toast('防御はバリアを張るだけです(標的の指定は不要)'); return; }
     p.drag = true; this.sel = { u: p.u.id, i: p.s.i }; this.closeMenu(); this.markSel(); SFX.play('pick');
     const sp = this.rectOf(p.el); p.sx = sp.x + sp.w / 2; p.sy = sp.y + 2; p.cx = p.sx; p.cy = p.sy - 30; p.tx = p.cx; p.ty = p.cy; p.over = null;
     // 当たり判定の領域をステージ座標で先に集めておく(ドラッグ中はレイアウトを読まない)
@@ -5357,7 +5542,7 @@ class BattleUI {
     const B = this.B, defk = p.s.skill.kind !== 'atk' && !p.s.skill.ego;
     $$('.chip').forEach(c => {
       const tu = B.U(+c.dataset.e), ts = tu && tu.slots[+c.dataset.s]; if (!ts) return; let cls = '', txt = '';
-      if (defk) { const ok = ts.skill && ts.skill.kind === 'atk' && !ts.used && !ts.canceled && tu.stag <= 0 && B.stealable(p.u, p.s, tu, ts); cls = ok ? 'steal' : 'no'; txt = ok ? '奪取OK' : '速度負け'; }
+      if (defk) { const ok = this.defOk(p.u, ts, tu); cls = ok ? 'clash' : 'no'; txt = ok ? '備える' : (ts.skill && !isDefSk(ts.skill) && ts.target && ts.target.u !== p.u.id ? '他を狙う' : '指定不可'); }
       else { const pr = B.predictWith(p.s, { target: { u: tu.id, s: ts.i } }); if (!pr) return;
         if (pr.k === 'steal') { cls = 'steal'; txt = '奪取OK'; } else if (pr.k === 'clash') { cls = 'clash'; txt = '合戦'; } else if (pr.k === 'pulled') { cls = 'pull'; txt = '別の合戦'; } else { cls = 'no'; txt = whyShort(pr.why); } }
       c.dataset.d = cls; c.dataset.dt = txt;
@@ -5391,7 +5576,7 @@ class BattleUI {
   evalOver(p, over) {
     const B = this.B, tu = B.U(over.e), ts = over.s != null ? tu.slots[over.s] : null;
     if (p.s.skill.kind !== 'atk' && !p.s.skill.ego) {
-      const ok = ts && ts.skill && ts.skill.kind === 'atk' && !ts.used && !ts.canceled && tu.stag <= 0 && B.stealable(p.u, p.s, tu, ts);
+      const ok = this.defOk(p.u, ts, tu);
       p.tsSpd = ts ? ts.spd : null; p.cs = 'dfn'; p.wr = !ts ? -5 : ok ? -3 : -4; p.rng = null; return;
     }
     const pr = B.predictWith(p.s, { target: { u: tu.id, s: ts ? ts.i : null } }), pp = pr && pr.p && pr.k !== 'one' && pr.p.slot.skill ? pr.p : null;
@@ -5405,7 +5590,7 @@ class BattleUI {
     if (!p.over || p.wr == null) return null;
     if (p.wr >= 0) { const col = p.wr >= .6 ? '#7ee08a' : p.wr >= .4 ? '#ffd479' : '#ff6b6b'; return [col, `<small>${p.cs === 'steal' ? '奪取 速度' + p.s.spd + '>' + p.tsSpd + '・勝率' : p.cs === 'pulled' ? '別の合戦に引かれる・勝率' : '勝率'}</small>${Math.round(p.wr * 100)}%${rngHtml(p)}`]; }
     if (p.wr === -2) return ['#ff9a7a', (p.cs === 'slow' ? `<small>${p.s.spd === p.tsSpd ? '同速は奪えない' : '速度不足'} ${p.s.spd}≦${p.tsSpd}</small>直接攻撃` : `<small>${esc(p.why || 'マッチ不可')}</small>直接攻撃`) + rngHtml(p)];
-    if (p.wr === -3 || p.wr === -4 || p.wr === -5) { const m = { '-3': ['#7ee08a', '速度で先に回避 ' + p.s.spd + '>' + p.tsSpd, '奪取して使用'], '-4': ['#ffd479', '速度不足 ' + p.s.spd + '≦' + p.tsSpd, '受け身の防御'], '-5': ['#ff9a7a', '敵スキルを選択', '敵本体は不可'] }[p.wr]; return [m[0], `<small>${m[1]}</small>${m[2]}`]; }
+    if (p.wr === -3 || p.wr === -4 || p.wr === -5) { const m = { '-3': ['#7ee08a', '自分を狙う攻撃', 'この攻撃に備える'], '-4': ['#ff9a7a', '自分を狙っていない', '指定できません'], '-5': ['#ff9a7a', '敵スキルを選択', '敵本体は不可'] }[p.wr]; return [m[0], `<small>${m[1]}</small>${m[2]}`]; }
     if (p.wr === -1) return ['#ffd479', '<small>直接攻撃</small>' + rngHtml(p)];
     return null;
   }
@@ -5446,7 +5631,14 @@ class BattleUI {
     this.sel = null; this.markSel();
     if (p.over && this.phase === 'plan') {
       const tu = this.B.U(p.over.e); const defk = p.s.skill.kind !== 'atk' && !p.s.skill.ego;
-      if (defk) { if (tu && tu.alive && p.over.s != null) { p.s.dtarget = { u: tu.id, s: p.over.s }; SFX.play('ok'); this.refreshSlots(); this.renderArrows(); } else { SFX.play('deny'); toast('回避・防御は敵のスキルを選択してください'); this.renderArrows(); } return; }
+      if (defk) {
+        const ts2 = tu && p.over.s != null ? tu.slots[p.over.s] : null;
+        if (tu && tu.alive && ts2 && this.defOk(p.u, ts2, tu)) {
+          const same = p.s.dtarget && p.s.dtarget.u === tu.id && p.s.dtarget.s === p.over.s;
+          p.s.dtarget = same ? null : { u: tu.id, s: p.over.s }; SFX.play('ok'); this.refreshSlots(); this.renderArrows(); if (same) toast('指定を解除しました(最初の被弾に使います)');
+        } else { SFX.play('deny'); toast('回避・反撃は、自分を狙っている敵のスキルを選んでください'); this.renderArrows(); }
+        return;
+      }
       if (tu && tu.alive) {
         const was = this.B.predict(); p.s.target = { u: tu.id, s: p.over.s }; const now = this.B.predict(); this.pred = now;
         SFX.play(now.get(p.s) && now.get(p.s).k === 'steal' ? 'flip' : 'ok'); this.refreshSlots(); this.renderArrows(); this.notifyDisplaced(p, was, now);
@@ -5681,7 +5873,7 @@ const starsOf = t => '★'.repeat(t);
 function skillCard(sk, key, sin, ik) {
   const mv = ik ? ((S.mast || {})[ik] || {})[key] || 0 : null;
   const sc = SIN[sk.sin || sin]; const label = key === 'def' ? (sk.kind === 'guard' ? 'GUARD' : sk.kind === 'evade' ? 'EVADE' : 'COUNTER') : key.toUpperCase();
-  return `<div class="skill" style="--sin:${key === 'def' ? '#5b8cff' : sc.c}"><div class="ic"><span>${key === 'def' ? 'DEF' : key === 'ego' ? 'EGO' : key.toUpperCase()}</span><small>${SIN[sk.sin].n}</small></div><div><h4>${esc(sk.n)} <span class="tag">${kindName(sk)}</span> <span class="tag">${TYPE[sk.type].n}</span></h4><div class="coins num">威力 ${sk.base} / コイン威力 +${sk.cp} / コイン ${sk.nC}${sk.exec ? ' / 処刑+' + Math.round(sk.exec * 100) + '%' : ''}${sk.red ? ' / 被ダメ-' + Math.round(sk.red * 100) + '%' : ''}</div>${mv != null ? `<div class="mastery"><span>熟練度 ${mv}</span><i><b style="width:${Math.min(100, mv / BAL.mastDmgMax * 100)}%"></b></i><span>与ダメージ +${Math.min(BAL.mastDmgMax, mv)}%${mv >= BAL.mastDmgMax ? '(最大)' : ''} / 合戦威力 +${Math.min(BAL.mastPowMax, Math.floor(mv / 5))}${Math.floor(mv / 5) >= BAL.mastPowMax ? '(最大)' : ''}</span></div>` : ''}<p>${esc(descSkill(sk) || (sk.kind === 'guard' ? 'クラッシュに負けても被ダメージを軽減。勝利でSP+6。' : sk.kind === 'evade' ? 'クラッシュに勝つと全て回避しHP4%回復・SP+8。' : sk.kind === 'counter' ? 'クラッシュに勝つと追加ダメージ(×1.3)で反撃。' : ''))}</p></div></div>`;
+  return `<div class="skill" style="--sin:${key === 'def' ? '#5b8cff' : sc.c}"><div class="ic"><span>${key === 'def' ? 'DEF' : key === 'ego' ? 'EGO' : key.toUpperCase()}</span><small>${SIN[sk.sin].n}</small></div><div><h4>${esc(sk.n)} <span class="tag">${kindName(sk)}</span> <span class="tag">${TYPE[sk.type].n}</span></h4><div class="coins num">威力 ${sk.base} / コイン威力 +${sk.cp} / コイン ${sk.nC}${sk.exec ? ' / 処刑+' + Math.round(sk.exec * 100) + '%' : ''}</div>${mv != null ? `<div class="mastery"><span>熟練度 ${mv}</span><i><b style="width:${Math.min(100, mv / BAL.mastDmgMax * 100)}%"></b></i><span>与ダメージ +${Math.min(BAL.mastDmgMax, mv)}%${mv >= BAL.mastDmgMax ? '(最大)' : ''} / 合戦威力 +${Math.min(BAL.mastPowMax, Math.floor(mv / 5))}${Math.floor(mv / 5) >= BAL.mastPowMax ? '(最大)' : ''}</span></div>` : ''}<p>${esc(descSkill(sk))}</p>${isDefSk(sk) ? `<p class="rule" style="color:#9fd0ff">${esc(DEF_RULE[sk.kind] || '')}${sk.kind === 'evade' ? ' 成功でHP4%回復・SP+8。' : sk.kind === 'guard' ? ' バリアが初めて攻撃を吸収するとSP+6。' : ''}</p>` : ''}</div></div>`;
 }
 
 /* ============ タイトル ============ */
@@ -5817,7 +6009,7 @@ function lvStatHtml(sid, id, curLv) {
   <p style="font-size:12px;color:var(--dim)">自分のレベル − 相手のレベル = レベル差。<b>レベル差3ごとに合戦威力が+1</b>(低い側は-1)。レベルが上なら与ダメージが 1 + 差/(差+25) 倍に増え、<b>相手よりレベルが低い場合は 1 − 差/(差+12) 倍(最低×0.15)に減少</b>します。また、通算100クリアごとに全員のレベル+1の補正がかかります。</p>
   <table class="lvt"><thead><tr><th>レベル差</th><th>合戦威力</th><th>与ダメージ</th></tr></thead><tbody>${dif}</tbody></table>
   <h4 style="margin:18px 0 6px">速度と合戦</h4>
-  <p style="font-size:12px;color:var(--dim)">自分のスキル速度が相手のスキル速度より高いと、相手のスキルを<b>奪取</b>して合戦できます。ただし、すでに互いを指定し合っている組(相互指定)は速度に関係なく合戦でき、第三者は奪えません。混乱中の相手とは合戦になりません。速度が足りない場合は直接攻撃になります。<br><b>回避・防御スキル</b>も敵のスキルを選択でき、自分の速度が選んだスキルより高ければ、そのスキルに先に使用(奪取)します。低い場合は、攻撃してきた順(速度の速い順)に受け身で回避します。<br><b>熟練度</b>はそのスキルを使うほど上がり、1ごとに与ダメージ+1%(最大+50%)、5ごとに合戦威力+1(最大+3)されます。</p></div>`;
+  <p style="font-size:12px;color:var(--dim)">自分のスキル速度が相手のスキル速度より高いと、相手のスキルを<b>奪取</b>して合戦できます。ただし、すでに互いを指定し合っている組(相互指定)は速度に関係なく合戦でき、第三者は奪えません。混乱中の相手とは合戦になりません。速度が足りない場合は直接攻撃になります。<br><b>回避・防御・反撃</b>は合戦(マッチ)を行いません。回避・反撃は、自分を狙う敵スキルへドラッグして備える攻撃を指定でき(省略すると最初に受ける攻撃に使います)、防御は戦闘開始時にバリアを張ります。<br><b>熟練度</b>はそのスキルを使うほど上がり、1ごとに与ダメージ+1%(最大+50%)、5ごとに合戦威力+1(最大+3)されます。</p></div>`;
 }
 function scrRoster(arg) {
   setScene('plain', 'menu'); setTop('灯守一覧', true);
@@ -5990,7 +6182,7 @@ function mirrorShop(run) {
 /* ============ 遊び方・設定 ============ */
 function showHelp() {
   const sec = (h, p) => `<div style="margin-bottom:12px"><h4 style="margin:0 0 2px;color:var(--lamp);font-size:15px">${h}</h4><p style="font-size:13px;color:var(--dim)">${p}</p></div>`;
-  modal(`<h3>遊び方</h3>${sec('1. 計画と解決', '各灯守は「スロット」ごとにスキルを持ちます。スロットを選んでスキルを変え、敵のスキル(チップ)を選ぶと矢印が引かれ、勝率が表示されます。敵本体を選ぶと直接攻撃です。「戦闘開始」で一斉に解決します。')}${sec('2. 速度', 'スロットの速度が高い順に行動します。速いスロットは、遅い相手スキルを引き込んでクラッシュさせられます。')}${sec('3. コインとクラッシュ', 'スキルは複数のコインを持ち、表の数だけ威力が上がります。クラッシュでは毎ラウンド全コインを振り、威力が低い側のコインが1枚割れます。コインが尽きた側の負けで、勝者の残りコインが敵に命中します。')}${sec('4. 正気度(SP)', 'コインが表になる確率は「50% + SP(1ポイントで1%)」。SPが上がるほど表が出やすく(最大95%=SP+45)、下がるほど裏が出やすくなります(裏が最大95%=SP−45)。被弾やクラッシュ敗北でSPが下がり、-45で「パニック」(表5%・2ターン操作不能)。戦闘中に味方をタップすると、現在の表の確率・状態・ステータスを確認できます。')}${sec('5. 混乱', 'HPが閾値を下回ると「混乱」。混乱したターンの残りと、その次のターンの間だけ行動不能になり、受けるダメージ(継続ダメージ含む)が2倍になります。一度に跨いだ閾値や、混乱中に跨いだ閾値はまとめて消費されます。敵の大技を止める最大のチャンスです。')}${sec('6. 資源とE.G.O', 'スキルを使うと同属性の資源が+1(チーム共有)。E.G.Oは資源3で発動する切り札で、SP0以上なら覚醒、未満なら侵蝕(より強力)。スキルの変更は資源1を消費します。')}${sec('7. 防御スキル', '防御=クラッシュ敗北時もダメージ軽減、回避=勝つと全回避、反撃=勝つとダメージ1.3倍。狙われた灯守は、防御スロットで割り込めます。')}${sec('8. 状態異常', '状態は灯守ごとに付与できるものが違い、固有の強化もあります。詳細は「灯守一覧」の各灯守の説明欄を見てください。')}${sec('9. オート', '戦闘画面の「AUTO」から3種類を選べます。<b>コイントスのオート</b>=標的をすべて決めたあと、操作が止まって約1.5秒で自動的にコイントス(戦闘開始)。<b>対象選択のみオート</b>=毎ターン標的だけを自動で割り当て(スキル変更と開始は手動)。<b>フルオート</b>=スキル選択・標的・開始をすべて自動。')}${sec('10. 鏡面螺旋・採掘・抽出', '鏡面螺旋はHP持ち越しのローグライク。採掘は糸と星屑の周回。抽出でアイデンティティを増やし、控えの支援パッシブも活用しましょう。')}<div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
+  modal(`<h3>遊び方</h3>${sec('1. 計画と解決', '各灯守は「スロット」ごとにスキルを持ちます。スロットを選んでスキルを変え、敵のスキル(チップ)を選ぶと矢印が引かれ、勝率が表示されます。敵本体を選ぶと直接攻撃です。「戦闘開始」で一斉に解決します。')}${sec('2. 速度', 'スロットの速度が高い順に行動します。速いスロットは、遅い相手スキルを引き込んでクラッシュさせられます。')}${sec('3. コインとクラッシュ', 'スキルは複数のコインを持ち、表の数だけ威力が上がります。クラッシュでは毎ラウンド全コインを振り、威力が低い側のコインが1枚割れます。コインが尽きた側の負けで、勝者の残りコインが敵に命中します。')}${sec('4. 正気度(SP)', 'コインが表になる確率は「50% + SP(1ポイントで1%)」。SPが上がるほど表が出やすく(最大95%=SP+45)、下がるほど裏が出やすくなります(裏が最大95%=SP−45)。被弾やクラッシュ敗北でSPが下がり、-45で「パニック」(表5%・2ターン操作不能)。戦闘中に味方をタップすると、現在の表の確率・状態・ステータスを確認できます。')}${sec('4b. 回避・防御・反撃(合戦なし)', '【回避】敵のコイン1枚ごとに自分のコインを投げ、自分のコイン威力(威力+表の数×コイン威力)が相手のコイン威力以上なら、そのコインのダメージを無効化します(追加効果も発動しません)。成功するとHP4%回復・SP+8。【防御】戦闘開始時に、コイン威力に応じたバリアを自分に張ります。バリアが削りきられるまで、HPへのダメージを無効化します(残りは次のターンに持ち越し)。【反撃】敵に攻撃された後、攻撃者へ一方攻撃で仕返しします(与ダメージ+30%)。いずれも合戦には参加せず、混乱・パニックで発動できなくなります。敵の一部も回避・防御・反撃を使います。')}${sec('5. 混乱', 'HPが閾値を下回ると「混乱」。混乱したターンの残りと、その次のターンの間だけ行動不能になり、受けるダメージ(継続ダメージ含む)が2倍になります。一度に跨いだ閾値や、混乱中に跨いだ閾値はまとめて消費されます。敵の大技を止める最大のチャンスです。')}${sec('6. 資源とE.G.O', 'スキルを使うと同属性の資源が+1(チーム共有)。E.G.Oは資源3で発動する切り札で、SP0以上なら覚醒、未満なら侵蝕(より強力)。スキルの変更は資源1を消費します。')}${sec('7. 防御スキル', '防御=クラッシュ敗北時もダメージ軽減、回避=勝つと全回避、反撃=勝つとダメージ1.3倍。狙われた灯守は、防御スロットで割り込めます。')}${sec('8. 状態異常', '状態は灯守ごとに付与できるものが違い、固有の強化もあります。詳細は「灯守一覧」の各灯守の説明欄を見てください。')}${sec('9. オート', '戦闘画面の「AUTO」から3種類を選べます。<b>コイントスのオート</b>=標的をすべて決めたあと、操作が止まって約1.5秒で自動的にコイントス(戦闘開始)。<b>対象選択のみオート</b>=毎ターン標的だけを自動で割り当て(スキル変更と開始は手動)。<b>フルオート</b>=スキル選択・標的・開始をすべて自動。')}${sec('10. 鏡面螺旋・採掘・抽出', '鏡面螺旋はHP持ち越しのローグライク。採掘は糸と星屑の周回。抽出でアイデンティティを増やし、控えの支援パッシブも活用しましょう。')}<div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
 }
 function showSettings() {
   modal(`<h3>設定</h3><div class="list"><button class="row" data-m="mute"><span class="nm">サウンド: ${SFX.muted ? 'OFF' : 'ON'}</span></button>
@@ -6601,14 +6793,16 @@ function showEnemyInfo(B) {
     const rt = ['slash', 'pierce', 'blunt'].map(t => `${TYPE[t].n}${rtName(e.rt[t] == null ? 1 : e.rt[t])}`).join(' ');
     const rs = Object.entries(e.rs || {}).map(([s, v]) => `${SIN[s] ? SIN[s].n : s}×${v}`).join(' ') || '—';
     const ps = (e.pass || []).map(p => PASS[p] ? `<li><b>${esc(PASS[p].n)}</b> ${esc(PASS[p].d || '')}</li>` : '').join('');
-    return `<div class="einf ${e.alive ? '' : 'dead'}"><h4>${esc(e.name)} <small>Lv${e.lv} / HP ${Math.max(0, Math.round(e.hp))}/${e.maxHp}${e.alive ? '' : ' / 撃破'}</small></h4><div class="sub">物理耐性: ${rt}</div><div class="sub">罪属性耐性: ${esc(rs)}</div>${ps ? `<ul class="pl">${ps}</ul>` : ''}</div>`;
+    const dfs = (e.skills || []).filter(isDefSk).map(k => `${kindName(k)}「${esc(k.n)}」`).join('、');
+    const eb = Math.round(e.bar || 0);
+    return `<div class="einf ${e.alive ? '' : 'dead'}"><h4>${esc(e.name)} <small>Lv${e.lv} / HP ${Math.max(0, Math.round(e.hp))}/${e.maxHp}${eb > 0 ? ` / バリア ${eb}` : ''}${e.alive ? '' : ' / 撃破'}</small></h4><div class="sub">物理耐性: ${rt}</div><div class="sub">罪属性耐性: ${esc(rs)}</div>${dfs ? `<div class="sub">防御行動: ${dfs}(合戦はしない)</div>` : ''}${ps ? `<ul class="pl">${ps}</ul>` : ''}</div>`;
   }).join('');
   modal(`<h3>敵情報</h3><div class="einfs">${rows}</div><div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
 }
 /* 戦闘中に味方をタップ → 状態・ステータス・残りHPなど。演出の途中でも「いま見えている」値(スナップショット)を使う */
 function showAllyInfo(B, u, view) {
   const vu = view && view.vus ? view.vus[u.id] : null, d = vu && vu.d;
-  const hp = vu ? Math.max(0, Math.round(vu.hpv)) : u.hp, sp = vu ? Math.round(vu.spv) : u.sp;
+  const hp = vu ? Math.max(0, Math.round(vu.hpv)) : u.hp, sp = vu ? Math.round(vu.spv) : u.sp, bar = vu ? Math.max(0, Math.round(vu.barv || 0)) : Math.round(u.bar || 0);
   const alive = d ? d.alive : u.alive, stag = d ? d.stag : u.stag, panic = d ? d.panic : u.panic, ti = d ? (d.ti | 0) : u.thrIdx;
   const sts = d ? d.st : Object.keys(u.st).map(k => [k, u.st[k].p, u.st[k].c]);
   const th = u.thr.filter((t, i) => i >= ti), sc = SIN[u.sinc];
@@ -6622,14 +6816,14 @@ function showAllyInfo(B, u, view) {
   const dmgB = Math.round((B.dmgMulBonus(u) - 1) * 100), defB = Math.round(B.getMod(u, 'def') * 100), clB = B.clashPow(u, null, null);
   const fmt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   const stH = sts.length ? sts.map(([k, p, c]) => { const t = ST[k]; return t ? `<li><b style="color:${t.c}">${t.n}</b> 威力${p}/回数${c}<br><span>${esc(t.d || '')}</span></li>` : ''; }).join('') : '<li style="list-style:none;margin-left:-16px">なし</li>';
-  const tg = s => { const t = s.dtarget || s.target; if (!t) return s.skill && (s.skill.kind === 'atk' || s.skill.ego) ? '未設定' : '—'; const tu = B.U(t.u); if (!tu) return '—'; if (tu.id === u.id) return '自身'; const n = B.side('E').indexOf(tu) + 1, ts = t.s != null && tu.slots[t.s] && tu.slots[t.s].skill; return tu.isAlly ? tu.name : `敵${n}${ts ? '「' + esc(ts.n) + '」' : ''}`; };
+  const tg = s => { if (s.skill && s.skill.kind === 'guard') return 'バリアを張る'; if (s.skill && isDefSk(s.skill) && !(s.dtarget && B.dtPending(s))) return '最初の被弾に使う'; const t = s.dtarget || s.target; if (!t) return s.skill && (s.skill.kind === 'atk' || s.skill.ego) ? '未設定' : '—'; const tu = B.U(t.u); if (!tu) return '—'; if (tu.id === u.id) return '自身'; const n = B.side('E').indexOf(tu) + 1, ts = t.s != null && tu.slots[t.s] && tu.slots[t.s].skill; return tu.isAlly ? tu.name : `敵${n}${ts ? '「' + esc(ts.n) + '」' : ''}`; };
   const slH = u.slots.length ? u.slots.map(s => s.skill ? `<li><b>${esc(s.skill.n)}</b> <small>${kindName(s.skill)} / 速度${s.spd} / ${tg(s)}${s.used ? ' / 使用済み' : s.canceled ? ' / 中断' : ''}</small></li>` : '').join('') : '<li style="list-style:none;margin-left:-16px">このターンの行動なし</li>';
   const ps = (u.pass || []).map(k => PASS[k] ? `<li><b>${esc(PASS[k].n)}</b> <span>${esc(PASS[k].d || '')}</span></li>` : '').join('');
   const extra = [u.perm.regen ? `毎ターンHP${Math.round(u.perm.regen * 1000) / 10}%回復` : '', u.perm.spGuard ? `SP減少を${Math.round(Math.min(.8, u.perm.spGuard) * 100)}%軽減` : ''].filter(Boolean).join(' / ');
   modal(`<div class="ainf" style="--sin:${sc.c}">
     <div class="hd"><canvas width="96" height="96" data-pk="${u.ik}" data-m="face"></canvas><div class="bars">
       <h3 style="margin:0">${esc(u.name)} <small style="color:var(--dim);font-size:12px">${esc(u.ident || '')} / Lv${u.lv} / 同調${u.sync}</small></h3>
-      <div class="bar hp"><i style="width:${clamp(hp / u.maxHp * 100, 0, 100)}%"></i><span>HP ${hp} / ${u.maxHp}(${Math.round(hp / u.maxHp * 100)}%)</span></div>
+      <div class="bar hp"><i style="width:${clamp(hp / u.maxHp * 100, 0, 100)}%"></i>${bar > 0 ? `<i class="b" style="width:${clamp(bar / u.maxHp * 100, 0, 100)}%"></i>` : ''}<span>HP ${hp} / ${u.maxHp}(${Math.round(hp / u.maxHp * 100)}%)${bar > 0 ? ` / バリア ${bar}` : ''}</span></div>
       <div class="bar sp"><i class="${sp < 0 ? 'neg' : ''}" style="left:${sp >= 0 ? 50 : 50 + sp / 45 * 50}%;width:${Math.abs(sp) / 45 * 50}%"></i><span>SP ${sp}${panic > 0 ? '(パニック)' : ''}</span></div>
     </div></div>
     <div class="state ${stag > 0 ? 'bad' : ''}${panic > 0 ? ' pan' : ''}">${panic > 0 ? `<b>パニック中</b>(${turnTxt(panic)}・操作不能)<br>` : ''}${stagTxt}</div>
