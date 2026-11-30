@@ -261,8 +261,8 @@ class BattleUI {
     keys.forEach(k => {
       const sk = k === 'ego' ? (u.sp >= 0 ? u.ego.aw : u.ego.co) : u.kit[k]; const can = B.canChoose(u, s, k), c = B.slotCost(u, s, k);
       const costTxt = k === 'ego' ? `<span class="cost">${SIN[u.ego.sin].n}-3</span>` : c.sin ? `<span class="cost">${SIN[c.sin].n}-1</span>` : k === s.dealt ? '<span class="cost">配布</span>' : '';
-      const dk = isDefSk(sk), rule = dk ? `<br><span class="rule">${esc(DEF_RULE[sk.kind] || '')}</span>` : '', bar = dk && sk.kind === 'guard' ? ` / バリア ${B.barrierRange(u, sk).join('〜')}` : '';
-      h += `<button class="mopt ${s.key === k ? 'cur' : ''}" data-k="${k}" style="--sin:${k === 'def' ? '#5b8cff' : SIN[sk.sin].c}" ${can ? '' : 'disabled'}><span class="ic">${KEYN[k]}</span><span><b>${esc(sk.n)} ${costTxt}</b><small>${kindName(sk)}・${TYN[sk.type] || ''} / ${skillLine(sk, B.powerRange(u, sk))}${bar}${k === 'ego' ? (u.sp >= 0 ? ' / 覚醒' : ' / 侵蝕') : ''}<br>${esc(descSkill(sk))}${rule}</small></span></button>`;
+      const dk = isDefSk(sk), rule = dk ? `<div class="rule">${esc(DEF_RULE[sk.kind] || '')}</div>` : '', bar = dk && sk.kind === 'guard' ? ` / バリア ${B.barrierRange(u, sk).join('〜')}` : '';
+      h += `<button class="mopt ${s.key === k ? 'cur' : ''}" data-k="${k}" style="--sin:${k === 'def' ? '#5b8cff' : SIN[sk.sin].c}" ${can ? '' : 'disabled'}><span class="ic">${KEYN[k]}</span><span><b>${esc(sk.n)} ${costTxt}</b><small>${kindName(sk)}・${TYN[sk.type] || ''} / ${skillLine(sk, B.powerRange(u, sk))}${bar}${k === 'ego' ? (u.sp >= 0 ? ' / 覚醒' : ' / 侵蝕') : ''}</small>${descSkillHtml(sk)}${rule}</span></button>`;
     });
     m.innerHTML = h; const se = $(`.slot[data-u="${u.id}"][data-i="${s.i}"]`), p = posIn(se, this.stage);
     m.style.left = clamp(p.x - 40, 8, 1280 - 272) + 'px'; m.style.top = Math.max(60, p.y - m.offsetHeight - 8) + 'px';
@@ -324,10 +324,11 @@ class BattleUI {
   onPM(e) {
     const p = this.pend; if (!p || e.pointerId !== p.id) return;
     if (!p.drag) {
-      if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < (e.pointerType === 'mouse' ? 5 : 8)) return;
-      this.beginDrag(p); e.preventDefault(); p.lx = e.clientX; p.ly = e.clientY; this.dragMove(); return;
+      if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < (e.pointerType === 'mouse' ? 3 : 5)) return;
+      this.beginDrag(p); e.preventDefault(); p.lx = e.clientX; p.ly = e.clientY; this.dragMove(); this.dragDraw(p); return;
     }
-    e.preventDefault(); p.lx = e.clientX; p.ly = e.clientY; p.dirty = true; // 当たり判定とバブル更新は次の描画フレームで1回だけ
+    // 次の描画フレームを待たず、動いた瞬間に矢印を更新する(体感の遅れを減らす)
+    e.preventDefault(); p.lx = e.clientX; p.ly = e.clientY; p.dirty = false; this.dragMove(); this.dragDraw(p);
   }
   beginDrag(p) {
     if (p.s.skill && p.s.skill.kind === 'guard') { this.pend = null; toast('防御はバリアを張るだけです(標的の指定は不要)'); return; }
@@ -410,7 +411,11 @@ class BattleUI {
     // 端末が重くフレームが落ちるときは、ドラッグ中だけ背景の描画を止めて矢印の追従を守る
     const now = performance.now(); if (p.lastT && ++p.nf > 4 && now - p.lastT > 30 && ++p.heavy >= 3 && this.view) this.view.slow = 99; p.lastT = now;
     if (p.dirty) { p.dirty = false; this.dragMove(); }
-    const snap = !!p.over, k = snap ? .72 : 1; // 自由移動中はポインタに直接追従。スナップ時だけ軽く補間
+    this.dragDraw(p);
+  }
+  dragDraw(p) {
+    const sv = p && p.sv, bub = $('#wrbub'); if (!sv || !bub) return;
+    const snap = !!p.over, k = snap ? .9 : 1; // 自由移動中はポインタに直接追従。スナップ時だけごく軽く補間
     p.cx += (p.tx - p.cx) * k; p.cy += (p.ty - p.cy) * k; if (Math.abs(p.tx - p.cx) < .4) p.cx = p.tx; if (Math.abs(p.ty - p.cy) < .4) p.cy = p.ty;
     const pos = p.cx + ',' + p.cy + (snap ? 'S' : 'F');
     if (pos !== p.lastPos) {

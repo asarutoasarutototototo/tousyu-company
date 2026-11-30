@@ -4,7 +4,7 @@ import os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 rd = lambda f: open(os.path.join(here, f), encoding='utf-8').read()
 
-JS = ['img_data.js', 'img_mina.js', 'data.js', 'data_ext.js', 'engine.js', 'gfx_char.js', 'gfx_img.js', 'gfx_enemy.js', 'gfx_bg.js', 'gfx_motion.js', 'gfx_imgmot.js', 'gfx_battle.js', 'gfx_btl_draw.js', 'sfx.js',
+JS = ['img_data.js', 'img_mina.js', 'skill_table.js', 'data.js', 'data_ext.js', 'engine.js', 'gfx_char.js', 'gfx_img.js', 'gfx_enemy.js', 'gfx_bg.js', 'gfx_motion.js', 'gfx_imgmot.js', 'gfx_battle.js', 'gfx_btl_draw.js', 'sfx.js',
       'state.js', 'ui_battle.js', 'ui_screens.js', 'ui_extra.js', 'ui_tower.js', 'ui_more.js', 'ui_more2.js', 'ui_fx.js', 'main.js']
 css = rd('style.css')
 js = '\n'.join(rd(f).replace("'use strict';", '', 1) if i else rd(f) for i, f in enumerate(JS))

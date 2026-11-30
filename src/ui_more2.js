@@ -79,9 +79,25 @@ function gearDropHtml(list) {
   if (!list || !list.length) return '';
   return `<div class="gdrop">${list.map(it => it.full ? `<span style="color:var(--dim)">所持上限のため ${GEAR_RAR[it.r - 1].n} ${GEAR_SLOT[it.s]} を糸 +${it.th} に換金</span>` : `<span style="color:${GEAR_RAR[it.r - 1].c}">灯具獲得: ${GEAR_RAR[it.r - 1].n} ${esc(it.n)} <small>(${GEAR_SLOT[it.s]})</small></span>`).join('')}</div>`;
 }
-let GEAR_SID = SINNER_KEYS[0], GEAR_F = 'all', GEAR_SCROLL = 0;
+let GEAR_SID = SINNER_KEYS[0], GEAR_F = 'all', GEAR_SCROLL = 0, GEAR_SORT = 'rar';
+const GEAR_SORTS = [['rar', 'レア順'], ['up', '強化順'], ['pow', '能力順'], ['set', 'セット順'], ['eq', '装備中'], ['free', '未装備'], ['new', '新しい順'], ['old', '古い順']];
 function gearRefresh() { const l = $('.gl'); if (l) GEAR_SCROLL = l.scrollTop; go('gear', null, true); }
-const gearSorted = f => Object.values(gearState().items).filter(it => f === 'all' || it.s === f).sort((a, b) => b.r - a.r || b.u - a.u || (+b.id.slice(1)) - (+a.id.slice(1)));
+const gearNo = it => +it.id.slice(1);
+const gearMain = it => { const m = gearMod(it); return (m.dmg || 0) * 1000 + (m.hp || 0) * 1000 + (m.spStart || 0) * 10 + (m.clash || 0); };
+const gearSorted = f => {
+  const base = (a, b) => b.r - a.r || b.u - a.u || gearNo(b) - gearNo(a), slotOrd = { w: 0, a: 1, c: 2 };
+  const cmp = {
+    rar: base,
+    up: (a, b) => b.u - a.u || base(a, b),
+    pow: (a, b) => slotOrd[a.s] - slotOrd[b.s] || gearMain(b) - gearMain(a) || base(a, b),
+    set: (a, b) => gearPre(a).localeCompare(gearPre(b), 'ja') || slotOrd[a.s] - slotOrd[b.s] || base(a, b),
+    eq: (a, b) => (gearOwner(b.id) ? 1 : 0) - (gearOwner(a.id) ? 1 : 0) || base(a, b),
+    free: (a, b) => (gearOwner(a.id) ? 1 : 0) - (gearOwner(b.id) ? 1 : 0) || base(a, b),
+    new: (a, b) => gearNo(b) - gearNo(a),
+    old: (a, b) => gearNo(a) - gearNo(b)
+  }[GEAR_SORT] || base;
+  return Object.values(gearState().items).filter(it => f === 'all' || it.s === f).sort(cmp);
+};
 function scrGear() {
   setScene('plain', 'library'); setTop('灯具', true);
   const g = gearState(), sid = GEAR_SID, tot = gearTotals(sid) || {}, all = Object.keys(g.items).length;
@@ -89,6 +105,7 @@ function scrGear() {
   const slots = ['w', 'a', 'c'].map(sl => { const it = g.items[(g.eq[sid] || {})[sl]]; return it ? `<button class="row grow" data-act="gitem" data-id="${it.id}" style="border-color:${GEAR_RAR[it.r - 1].c}"><span class="no" style="color:${GEAR_RAR[it.r - 1].c}">${GEAR_SLOT[sl]}</span><span class="nm">${esc(gearName(it))} <small style="color:${GEAR_RAR[it.r - 1].c}">${GEAR_RAR[it.r - 1].n}</small><div class="sub">${gearStatText(it)}</div></span></button>` : `<div class="row grow empty"><span class="no" style="color:var(--dim)">${GEAR_SLOT[sl]}</span><span class="nm" style="color:var(--dim)">未装備</span></div>`; }).join('');
   const sum = [tot.dmg ? `与ダメ +${(tot.dmg * 100).toFixed(1)}%` : '', tot.hp ? `HP +${(tot.hp * 100).toFixed(1)}%` : '', tot.def ? `防御 +${(tot.def * 100).toFixed(1)}%` : '', tot.spStart ? `SP初期 +${tot.spStart}` : '', tot.clash ? `クラッシュ威力 +${tot.clash}` : ''].filter(Boolean).join(' / ') || '装備による補正なし';
   const tabs = [['all', 'すべて'], ['w', '刃'], ['a', '鎧'], ['c', '護符']].map(([k, n]) => `<button class="tab ${GEAR_F === k ? 'on' : ''}" data-act="gf" data-f="${k}">${n}</button>`).join('');
+  const sortBtns = GEAR_SORTS.map(([k, n]) => `<button class="tab ${GEAR_SORT === k ? 'on' : ''}" data-act="gsort" data-k="${k}">${n}</button>`).join('');
   const list = gearSorted(GEAR_F).map(it => { const ow = gearOwner(it.id), c = GEAR_RAR[it.r - 1].c; return `<button class="row grow" data-act="gitem" data-id="${it.id}"><span class="no" style="color:${c};min-width:70px">${GEAR_RAR[it.r - 1].n} ${GEAR_SLOT[it.s]}</span><span class="nm">${esc(gearName(it))}<div class="sub">${gearStatText(it)}${ow ? ` / <b style="color:var(--lamp)">${esc(SINNERS[ow].n)}</b>が装備中` : ''}</div></span><span>${it.lock ? '🔒' : ''}</span></button>`; }).join('') || '<p style="color:var(--dim);padding:10px">灯具がありません。ステージ・採掘・掃討でドロップします。</p>';
   scr(`<div class="sec-h"><h2>灯具</h2><span class="eyebrow">LAMP GEAR / 所持 ${all}/${GEAR_MAX}</span></div>
   <div class="gchars">${chars}</div>
@@ -96,7 +113,7 @@ function scrGear() {
   <div class="panel cut pad"><div class="eyebrow">${esc(SINNERS[sid].n)} の装備</div><div class="list" style="margin-top:8px">${slots}</div><p style="font-size:13px;margin:10px 0 6px"><b style="color:var(--lamp)">合計</b> ${sum}</p>${(() => { const st = gearSet(sid); return st ? `<p style="font-size:13px;margin:0 0 6px;color:#9be39b">セット効果「${esc(st.p)}」×${st.n}: 与ダメ +${(st.b.dmg * 100).toFixed(1)}% / HP +${(st.b.hp * 100).toFixed(1)}%${st.b.def ? ' / 防御 +' + (st.b.def * 100).toFixed(1) + '%' : ''}</p>` : '<p style="font-size:12px;margin:0 0 6px;color:var(--dim)">同じ冠名(例:「燃える」)の灯具を2個で小・3個で大のセット効果。</p>'; })()}
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="gbest">おまかせ装備</button><button class="btn" data-act="gstrip">全部外す</button></div>
   <p style="font-size:12px;color:var(--dim);margin:10px 0 0">刃=与ダメージ / 鎧=HP・防御 / 護符=SP初期値(★4はクラッシュ威力+1)。装備は出撃時のみ有効で、鏡面螺旋以外の戦闘に反映されます。強化は+${GEAR_UP_MAX}まで(糸消費)。</p></div>
-  <div class="panel cut pad"><div class="tabs">${tabs}</div><div class="list gl" style="max-height:min(56vh,460px);overflow:auto">${list}</div><div style="margin-top:8px"><button class="btn" data-act="gbulk">★1〜★2の未装備をまとめて分解</button></div></div></div>`);
+  <div class="panel cut pad"><div class="tabs">${tabs}</div><div class="gsort"><span>並び替え</span>${sortBtns}</div><div class="list gl" style="max-height:min(56vh,460px);overflow:auto">${list}</div><div style="margin-top:8px"><button class="btn" data-act="gbulk">★1〜★2の未装備をまとめて分解</button></div></div></div>`);
   const l = $('.gl'); if (l) l.scrollTop = GEAR_SCROLL;
 }
 function gearModal(id) {
@@ -118,6 +135,7 @@ function gearModal(id) {
 }
 Object.assign(ACT, {
   gsid(d) { SFX.play('ui'); GEAR_SID = d.sid; gearRefresh(); },
+  gsort(d) { SFX.play('ui'); GEAR_SORT = d.k; GEAR_SCROLL = 0; go('gear', null, true); },
   gf(d) { SFX.play('ui'); GEAR_F = d.f; GEAR_SCROLL = 0; go('gear', null, true); },
   gitem(d) { SFX.play('ui'); const l = $('.gl'); if (l) GEAR_SCROLL = l.scrollTop; gearModal(d.id); },
   gstrip() { const g = gearState(); delete g.eq[GEAR_SID]; SFX.play('back'); saveState(); gearRefresh(); },

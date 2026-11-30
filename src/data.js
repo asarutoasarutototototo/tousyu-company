@@ -80,6 +80,31 @@ function descSkill(sk) {
   return parts.join(' / ');
 }
 
+/* 見やすい版: コインごとに1行ずつ、状態名は色付きで表示する(HTML文字列を返す) */
+function fxHtml(f) {
+  const to = TOKEN_TXT[f.to] || '', sn = k => `<b class="stn" style="color:${ST[k].c}">${ST[k].n}</b>`;
+  switch (f.k) {
+    case 'st': return `${to}に${sn(f.s)} <span class="num">${f.p}/${f.c}</span>`;
+    case 'cnt': return `${to}の${sn(f.s)}回数 <span class="num">+${f.c}</span>`;
+    default: return fxText(f);
+  }
+}
+const ROMAN = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ'];
+const TRG_CLS = { hit: 'hit', head: 'head', tail: 'tail', use: 'use', win: 'win' };
+function descSkillHtml(sk) {
+  const rows = [], idx = {}, n = sk.nC || 0;
+  const num = c => c === 'last' ? n : c === undefined ? 0 : c === '*' ? -1 : c + 1;
+  const label = c => { const v = num(c); return v > 0 ? ROMAN[v] || String(v) : v === -1 ? '全' : ''; };
+  (sk.fx || []).forEach(f => {
+    const k = label(f.coin); let r = idx[k]; if (!r) { r = idx[k] = { k, o: f.coin === undefined ? -1 : num(f.coin), a: [] }; rows.push(r); }
+    r.a.push(`<span class="trg ${TRG_CLS[f.t] || ''}">[${trigText(f.t)}]</span>${fxHtml(f)}`);
+  });
+  rows.sort((a, b) => a.o - b.o);
+  const html = rows.map(r => `<div class="dl">${r.k ? `<span class="ct" title="コイン${r.o}">${r.k}</span>` : '<span class="ct none"></span>'}<span class="dt">${r.a.join('<br>')}</span></div>`);
+  if (sk.exec) html.push(`<div class="dl"><span class="ct none"></span><span class="dt"><span class="trg use">[追加]</span>対象HP50%未満で与ダメージ <span class="num">+${Math.round(sk.exec * 100)}%</span></span></div>`);
+  return html.length ? `<div class="sdesc">${html.join('')}</div>` : '';
+}
+
 /* ---------- パッシブ ---------- */
 const PASS = {
   ignite:    { n: '点火', d: 'ターン開始時、ランダムな敵に灼熱2/2。', on: 'turnStart', fx: [{ k: 'st', s: 'burn', p: 2, c: 2, to: 'rndE' }] },
@@ -447,20 +472,33 @@ function themeFx(st, tier, slot, flv, sin, uq) {
   }
   return fx;
 }
-function buildKit(sd, tier, row) {
+function buildKit(sd, tier, row, ikey) {
   const ov = row[7] || {};
   const sin = ov.sin || sd.sin, st = ov.st || sd.st, flv = sd.flv;
   const TY = sd.types || [sd.type, sd.type, sd.type];
   const type = ov.type || TY[0], type2 = ov.type || TY[1], type3 = TY[2];
   const T = tier - 1;
-  const s1 = mkSk('s1', row[1], sin, type, 4 + T, 2, tier >= 3 ? 3 : 2, themeFx(st, tier, 1, flv, sin, sd.uq));
-  const s2 = mkSk('s2', row[2], sin, type2, 5 + T, tier >= 2 ? 3 : 2, tier >= 3 ? 4 : 3, themeFx(st, tier, 2, flv, sin, sd.uq));
-  const s3 = mkSk('s3', row[3], sin, type3, 6 + T, 3, tier >= 3 ? 5 : 4, themeFx(st, tier, 3, flv, sin, sd.uq), flv === 'exec' ? { exec: .35 } : null);
+  /* コイン数の配分: 同じレアリティでも、キャラ名から決まる型で S1/S2/S3 のコイン数が少しずつ変わる(増減は合計ゼロ) */
+  const CPAT = [[0, 0, 0], [1, 0, -1], [0, 1, -1], [0, -1, 1], [1, -1, 0]];
+  const vh = [...String(row[0])].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), dc = CPAT[vh % CPAT.length];
+  const s1 = mkSk('s1', row[1], sin, type, 4 + T, 2, (tier >= 3 ? 3 : 2) + dc[0], themeFx(st, tier, 1, flv, sin, sd.uq));
+  const s2 = mkSk('s2', row[2], sin, type2, 5 + T, tier >= 2 ? 3 : 2, (tier >= 3 ? 4 : 3) + dc[1], themeFx(st, tier, 2, flv, sin, sd.uq));
+  const s3 = mkSk('s3', row[3], sin, type3, 6 + T, 3, (tier >= 3 ? 5 : 4) + dc[2], themeFx(st, tier, 3, flv, sin, sd.uq), flv === 'exec' ? { exec: .35 } : null);
   const kind = row[4];
   /* 防御系(合戦には参加しない): 防御=バリアを張る / 回避=敵のコイン威力以上なら無効化 / 反撃=被弾後に一方攻撃 */
   const def = kind === 'guard' ? mkSk('def', '防御', sin, type, 4 + T, 2, 2, [{ k: 'st', s: sd.uq, p: 2, c: 2, to: 'self', t: 'win' }, { k: 'cnt', s: sd.uq, c: 1, to: 'self', t: 'win' }], { kind: 'guard' })
             : kind === 'evade' ? mkSk('def', '回避', sin, type, 3 + T, 3, 2, [{ k: 'st', s: sd.uq, p: 2, c: 2, to: 'self', t: 'win' }, { k: 'cnt', s: sd.uq, c: 1, to: 'self', t: 'win' }], { kind: 'evade' })
             : mkSk('def', '反撃', sin, type, 3 + T, 2, 2, [{ k: 'st', s: st, p: 1, c: 1, to: buff(st) ? 'self' : 'tgt', coin: 0, t: 'hit' }, { k: 'st', s: sd.uq, p: 2, c: 2, to: 'self', coin: 0, t: 'hit' }, { k: 'cnt', s: sd.uq, c: 1, to: 'self', coin: 'last', t: 'hit' }], { kind: 'counter' });
+  /* スキル表(skill_table.js)に書かれた人格は、その値で上書きする(罪・手法・威力・コイン威力・コイン数を人格ごとに自由に決められる) */
+  const ov2 = (typeof SKILL_TABLE !== 'undefined' && SKILL_TABLE[ikey]) || null;
+  if (ov2) {
+    [['s1', s1], ['s2', s2], ['s3', s3], ['def', def]].forEach(([k, sk]) => {
+      const o = ov2[k]; if (!o) return;
+      ['sin', 'type', 'base', 'cp'].forEach(f => { if (o[f] !== undefined) sk[f] = o[f]; });
+      if (o.nC !== undefined) sk.nC = k === 'def' ? Math.max(1, o.nC) : Math.max(2, o.nC);
+      if (o.n !== undefined) sk.n = o.n;
+    });
+  }
   return { s1, s2, s3, def };
   function buff(k) { return ST[k].buff; }
 }
@@ -496,7 +534,7 @@ SINNER_KEYS.forEach(id => {
     const tier = row[9] || (i + 1), key = id + (i + 1);
     const look = Object.assign({}, sd.look, row[8] || {});
     (IDENT_BY[id] = IDENT_BY[id] || {})[tier] = (IDENT_BY[id][tier] || []).concat(key); IDENT_LIST[id].push(key);
-    IDENTS[key] = { key, sid: id, tier, n: row[0], look, kit: buildKit(sd, tier, row), pass: passFor(sd, key, row, tier), passFull: passFull(sd, key, row), sup: row[6],
+    IDENTS[key] = { key, sid: id, tier, n: row[0], look, kit: buildKit(sd, tier, row, key), pass: passFor(sd, key, row, tier), passFull: passFull(sd, key, row), sup: row[6],
       slots: tier === 3 ? 2 : (tier === 2 && (sd.spd[1] >= 7) ? 2 : 1), sin: (row[7] && row[7].sin) || sd.sin, type: (row[7] && row[7].type) || sd.type, st: (row[7] && row[7].st) || sd.st };
   });
 });

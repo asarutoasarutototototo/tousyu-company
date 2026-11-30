@@ -44,7 +44,7 @@ const { chromium } = require('playwright');
     out.push('guard kit: ' + IDENTS.rei2.kit.def.kind + ' base' + IDENTS.rei2.kit.def.base + ' cp' + IDENTS.rei2.kit.def.cp + ' nC' + IDENTS.rei2.kit.def.nC);
     { // G1: バリア >= 受けるダメージ → HP減少なし、バリアが減る
       const { B, A } = setup('rei2', atkSk(1, 0, 1), { heads: true }); const h0 = A.hp; const ev = B.resolve(); const g = ev.find(e => e.t === 'guard');
-      chk(g && g.v > 0, 'G1 guard event'); chk(g && g.fe.length === 2, 'G1 guard coins'); const c = ev.find(e => e.t === 'coin');
+      chk(g && g.v > 0, 'G1 guard event'); chk(g && g.fe.length === A.kit.def.nC, 'G1 guard coins'); const c = ev.find(e => e.t === 'coin');
       chk(c.dmg === 0 && c.ab > 0, 'G1 absorbed ' + JSON.stringify([c.dmg, c.ab])); chk(A.hp === h0, 'G1 hp unchanged'); chk(Math.abs(A.bar - (g.v - c.ab)) <= 1, 'G1 remaining ' + A.bar + ' vs ' + (g.v - c.ab));
       chk(!ev.some(e => e.t === 'clash'), 'G1 no clash'); out.push(`G1: バリア${g.v}(威力${g.power}) → 吸収${c.ab} → 残り${A.bar} / HP変化なし`);
       // バリアは次のターンにも残る(削りきられるまで)

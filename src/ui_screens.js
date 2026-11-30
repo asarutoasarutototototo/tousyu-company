@@ -91,8 +91,13 @@ function scardHtml(sid, o) {
 const starsOf = t => '★'.repeat(t);
 function skillCard(sk, key, sin, ik) {
   const mv = ik ? ((S.mast || {})[ik] || {})[key] || 0 : null;
-  const sc = SIN[sk.sin || sin]; const label = key === 'def' ? (sk.kind === 'guard' ? 'GUARD' : sk.kind === 'evade' ? 'EVADE' : 'COUNTER') : key.toUpperCase();
-  return `<div class="skill" style="--sin:${key === 'def' ? '#5b8cff' : sc.c}"><div class="ic"><span>${key === 'def' ? 'DEF' : key === 'ego' ? 'EGO' : key.toUpperCase()}</span><small>${SIN[sk.sin].n}</small></div><div><h4>${esc(sk.n)} <span class="tag">${kindName(sk)}</span> <span class="tag">${TYPE[sk.type].n}</span></h4><div class="coins num">威力 ${sk.base} / コイン威力 +${sk.cp} / コイン ${sk.nC}${sk.exec ? ' / 処刑+' + Math.round(sk.exec * 100) + '%' : ''}</div>${mv != null ? `<div class="mastery"><span>熟練度 ${mv}</span><i><b style="width:${Math.min(100, mv / BAL.mastDmgMax * 100)}%"></b></i><span>与ダメージ +${Math.min(BAL.mastDmgMax, mv)}%${mv >= BAL.mastDmgMax ? '(最大)' : ''} / 合戦威力 +${Math.min(BAL.mastPowMax, Math.floor(mv / 5))}${Math.floor(mv / 5) >= BAL.mastPowMax ? '(最大)' : ''}</span></div>` : ''}<p>${esc(descSkill(sk))}</p>${isDefSk(sk) ? `<p class="rule" style="color:#9fd0ff">${esc(DEF_RULE[sk.kind] || '')}${sk.kind === 'evade' ? ' 成功でHP4%回復・SP+8。' : sk.kind === 'guard' ? ' バリアが初めて攻撃を吸収するとSP+6。' : ''}</p>` : ''}</div></div>`;
+  const sc = SIN[sk.sin || sin], col = key === 'def' ? '#5b8cff' : sc.c;
+  const label = key === 'def' ? (sk.kind === 'guard' ? 'GUARD' : sk.kind === 'evade' ? 'EVADE' : 'COUNTER') : key === 'ego' ? 'EGO' : key.toUpperCase();
+  const coins = Array.from({ length: sk.nC }, () => '<i class="coin"></i>').join('');
+  const extra = [sk.exec ? '処刑+' + Math.round(sk.exec * 100) + '%' : ''].filter(Boolean).join(' / ');
+  const mast = mv != null ? `<div class="mastery"><span>熟練度 ${mv}</span><i><b style="width:${Math.min(100, mv / BAL.mastDmgMax * 100)}%"></b></i><span>与ダメージ +${Math.min(BAL.mastDmgMax, mv)}%${mv >= BAL.mastDmgMax ? '(最大)' : ''} / 合戦威力 +${Math.min(BAL.mastPowMax, Math.floor(mv / 5))}${Math.floor(mv / 5) >= BAL.mastPowMax ? '(最大)' : ''}</span></div>` : '';
+  const base = isDefSk(sk) ? (DEF_RULE[sk.kind] || '') + (sk.kind === 'evade' ? ' 成功でHP4%回復・SP+8。' : sk.kind === 'guard' ? ' バリアが初めて攻撃を吸収するとSP+6。' : '') : '';
+  return `<div class="skill sk2" style="--sin:${col}"><div class="skhead"><div class="skbase num">${sk.base}</div><div class="skhexw"><div class="skhex"><b>${label}</b><small>${SIN[sk.sin].n}</small></div><em class="cpt">+${sk.cp}</em><span class="ncx">×${sk.nC}</span></div><div class="skmain"><h4>${esc(sk.n)} <span class="tag">${kindName(sk)}</span> <span class="tag">${TYPE[sk.type].n}</span></h4><div class="coinrow">${coins}${extra ? `<span class="skx">${extra}</span>` : ''}</div></div></div>${mast}${descSkillHtml(sk)}${base ? `<p class="rule" style="color:#9fd0ff">${esc(base)}</p>` : ''}</div>`;
 }
 
 /* ============ タイトル ============ */
