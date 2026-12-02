@@ -7,7 +7,11 @@ const BAL = {
   kA: 2.6, kE: 5.0, hpLvA: .08, hpLvE: .11, pwLvA: .065, pwLvE: .075,
   stag: 2, mastDmgMax: 50, mastPowMax: 3, spHit: 18, burn: 4, bleed: 2, rupt: 2, tremor: 6, crit: 1.5,
   roundSp: 2, roundLose: 1, panicSp: -45, spMax: 45,
-  guardMul: 3.5, barCap: .6, ctrMul: 1.3   /* 防御: バリア=コイン威力×攻撃係数×guardMul(最大HPの barCap まで) / 反撃: 与ダメージ×ctrMul */
+  guardMul: 3.5, barCap: .6, ctrMul: 1.3,   /* 防御: バリア=コイン威力×攻撃係数×guardMul(最大HPの barCap まで) / 反撃: 与ダメージ×ctrMul */
+  /* レベルに応じた合戦威力の伸び(基礎威力 +floor((Lv-1)/n)・コイン威力 +floor((Lv-1)/n)。0=なし) と、レベル差補正(差/div の切捨て、±max まで) */
+  lvPowA: 13, lvPowE: 13, lvCpA: 40, lvCpE: 40, lvDiffDiv: 5, lvDiffMax: 2,
+  /* 敵の「熟練」相当: 味方は熟練度で合戦威力が最大+mastPowMax まで伸びるので、敵も Lv が上がると +1/eBonusDiv Lv(最大 eBonusMax)の合戦威力を得る */
+  eBonusDiv: 5, eBonusMax: 4
 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* 防御系スキル(回避・防御・反撃)か。これらは合戦(マッチ)に参加しない */
@@ -52,7 +56,7 @@ function makeEnemy(key, lv, hpMul) {
   return {
     side: 'E', key, art: d.art, name: d.n, lv, boss: !!d.boss, sc: d.sc || 1, pal: d.pal || null, maxHp, hp: maxHp, sp: 0,
     spd: d.spd, slotsN: d.slots, thr: d.thr.slice(), thrIdx: 0, stag: 0, panic: 0, st: {}, skills: d.skills, pass: (d.pass || []).slice(),
-    perm: emptyPerm(), mods: {}, rt: d.rt, rs: d.rs, alive: true, slots: [], bound: false, boundNext: false, isAlly: false, bar: 0
+    perm: emptyPerm(), mods: {}, rt: d.rt, rs: d.rs, alive: true, slots: [], bound: false, boundNext: false, isAlly: false, bar: 0, dm: d.dm || 1
   };
 }
 
@@ -102,10 +106,15 @@ class Battle {
     return key ? Math.min(BAL.mastPowMax, Math.floor((u.mast[key] || 0) / 5)) : 0;
   }
   clashPow(u, foe, sk) {
-    let b = this.getMod(u, 'clash') + Math.min(4, Math.floor(this.stP(u, 'dawn') / 2)) + this.mastPow(u, sk);
-    if (foe) b += Math.trunc((u.lv - foe.lv) / 3);
+    let b = this.getMod(u, 'clash') + Math.min(4, Math.floor(this.stP(u, 'dawn') / 2)) + this.mastPow(u, sk) + this.lvPow(u);
+    if (foe) b += clamp(Math.trunc((u.lv - foe.lv) / BAL.lvDiffDiv), -BAL.lvDiffMax, BAL.lvDiffMax);
     return b;
   }
+  /* レベルによる基礎威力・コイン威力の伸び(敵はステージが進むほど、味方はレベルが上がるほど) */
+  lvPow(u) { const d = u.isAlly ? BAL.lvPowA : BAL.lvPowE; let v = d > 0 ? Math.floor(((u.lv || 1) - 1) / d) : 0; if (!u.isAlly && BAL.eBonusDiv > 0) v += Math.min(BAL.eBonusMax, Math.floor(((u.lv || 1) - 1) / BAL.eBonusDiv)); return v; }
+  /* レベル由来の伸び(合戦・回避の比較専用)。ダメージ・バリアの計算には入れない */
+  lvX(u, sk, h) { return this.lvPow(u) + h * (this.cpOf(u, sk) - sk.cp); }
+  cpOf(u, sk) { const d = u.isAlly ? BAL.lvCpA : BAL.lvCpE; return sk.cp + (d > 0 ? Math.floor(((u.lv || 1) - 1) / d) : 0); }
   flip(u) { return this.r() < this.headsProb(u); }
   dmgMulBonus(u) {
     let m = 1 + this.getMod(u, 'dmg');
@@ -113,7 +122,7 @@ class Battle {
     m += Math.min(.45, this.stP(u, 'charge') * .03);
     m += Math.min(.4, this.stP(u, 'frenzy') * .02);
     m += u.cb || 0;
-    return Math.max(.2, m);
+    return Math.max(.2, m) * (u.dm || 1);   /* dm: 敵ごとの与ダメージ倍率(ボスの手加減など) */
   }
 
   /* ---------- ステータス・SP・回復 ---------- */
@@ -277,7 +286,7 @@ class Battle {
       this.push({ t: 'coin', src: u.id, dst: tu.id, flip, power, dmg: 0, extra: 0, crit: false, tier: 'N', miss: 1, ci, sk: sk.n, sin: sk.sin, type: sk.type });
       return 'miss';
     }
-    const c = this.calcDamage(u, tu, sk, power, o);
+    const c = this.calcDamage(u, tu, sk, o.dp != null ? o.dp : power, o);
     const r1 = this.takeHp(tu, c.dmg), dmg = r1.hp; let ab = r1.ab, bb = r1.bb;   /* バリアが先にダメージを吸収する */
     if (tu.isAlly) this.stat.taken += dmg; else { this.stat.dmg += dmg; u.dealt = (u.dealt || 0) + dmg; }
     let extra = 0;
@@ -350,7 +359,7 @@ class Battle {
     if (tu.stag > 0 || tu.panic > 0 || !tu.alive) return null;
     const fe = []; let h = 0;
     for (let k = 0; k < esk.nC; k++) { const f = this.flip(tu); fe.push(f); if (f) h++; }
-    const pe = esk.base + h * esk.cp + this.clashPow(tu, u, esk);
+    const pe = esk.base + h * this.cpOf(tu, esk) + this.clashPow(tu, u, esk);
     if (pe < power) return { pe, fe };
     this.push({ t: 'coin', src: u.id, dst: tu.id, flip: fl, power, dmg: 0, extra: 0, ab: 0, crit: false, tier: 'N', miss: 2, pe, fe, ci: i, sk: sk.n, skk: sk.key, nC: sk.nC, sin: sk.sin, type: sk.type });
     if (!rx.won) {
@@ -376,11 +385,11 @@ class Battle {
   }
   /* 防御: 解決の開始時にバリアを張る。バリア = コイン威力 × 攻撃係数 × guardMul。HPダメージを、削りきられるまで無効化する */
   barrierOf(u, power) { return Math.round(Math.max(1, power) * (u.isAlly ? BAL.kA * lvMA(u.lv) : BAL.kE * lvME(u.lv)) * BAL.guardMul); }
-  barrierRange(u, sk) { const r = this.powerRange(u, sk, null); return [this.barrierOf(u, r[0]), this.barrierOf(u, r[1])]; }
+  barrierRange(u, sk) { const r = this.powerRange(u, sk, null), lo = r[0] - this.lvX(u, sk, 0), hi = r[1] - this.lvX(u, sk, sk.nC); return [this.barrierOf(u, lo), this.barrierOf(u, hi)]; }
   guardUp(u, s) {
     const sk = s.skill, fe = []; let h = 0;
     for (let k = 0; k < sk.nC; k++) { const f = this.flip(u); fe.push(f); if (f) h++; }
-    const power = sk.base + h * sk.cp + this.clashPow(u, null, sk);
+    const power = sk.base + h * this.cpOf(u, sk) + this.clashPow(u, null, sk) - this.lvX(u, sk, h);   /* バリアはレベル由来の伸びを含まない威力から */
     const v = this.barrierOf(u, power), cap = Math.round(u.maxHp * BAL.barCap), b0 = u.bar || 0;
     u.bar = Math.min(Math.max(cap, b0), b0 + v); u.barNew = true; u.barSk = sk;
     this.push({ t: 'guard', u: u.id, i: s.i, v: Math.round(u.bar - b0), power, fe, sk: sk.n, sin: sk.sin });
@@ -398,7 +407,7 @@ class Battle {
       let best = null, bs = -1;
       this.alive('A').forEach(a => a.slots.forEach(s => {
         if (!s.skill || s.used || s.canceled || !(s.skill.kind === 'atk' || s.skill.ego) || !s.target || s.target.u !== e.id) return;
-        const sc = s.skill.nC * (s.skill.base + s.skill.cp * s.skill.nC / 2); if (sc > bs) { bs = sc; best = { u: a.id, s: s.i }; }
+        const sc = s.skill.nC * (s.skill.base + this.cpOf(a, s.skill) * s.skill.nC / 2); if (sc > bs) { bs = sc; best = { u: a.id, s: s.i }; }
       }));
       if (best) ds.dtarget = best;
     }));
@@ -410,10 +419,10 @@ class Battle {
     for (let i = 0; i < n; i++) {
       if (!u.alive || !tu.alive) break;
       const fl = this.flip(u); if (fl) heads++;
-      const power = sk.base + heads * sk.cp + this.clashPow(u, tu, sk);
+      const power = sk.base + heads * this.cpOf(u, sk) + this.clashPow(u, tu, sk), dp = power - this.lvX(u, sk, heads);
       let ef = null;
       if (rx && rx.ev) { const r = this.tryEvade(rx, u, tu, sk, power, fl, i); if (r === true) continue; ef = r; }   /* 回避成功: このコインは無効(追加効果もなし) */
-      const res = this.hit(u, tu, sk, power, fl, i, { mul: o.mul, defExtra: o.defExtra, mk: act.slot.key, ef });
+      const res = this.hit(u, tu, sk, power, fl, i, { mul: o.mul, defExtra: o.defExtra, mk: act.slot.key, ef, dp });
       if (res === 'miss') continue;   /* 見切りで無効化されたコイン */
       const died = res === true;
       if (!u.alive) break;
@@ -573,8 +582,8 @@ class Battle {
         fa = []; fb = []; let ha = 0, hb = 0;
         for (let i = 0; i < na; i++) { const f = this.flip(ua); fa.push(f); if (f) ha++; }
         for (let i = 0; i < nb; i++) { const f = this.flip(ub); fb.push(f); if (f) hb++; }
-        pa = ska.base + ha * ska.cp + this.clashPow(ua, ub, ska);
-        pb = skb.base + hb * skb.cp + this.clashPow(ub, ua, skb);
+        pa = ska.base + ha * this.cpOf(ua, ska) + this.clashPow(ua, ub, ska);
+        pb = skb.base + hb * this.cpOf(ub, skb) + this.clashPow(ub, ua, skb);
         tries++;
       } while (pa === pb && tries < 3);
       let w;
@@ -679,7 +688,7 @@ class Battle {
         m.s.target = { u: m.u.id, s: null }; m.s.dtarget = null;
         if (m.s.skill.kind === 'guard') continue;   /* 防御はバリアを張るだけ(指定は不要) */
         /* 回避・反撃: 自分を狙う敵の攻撃のうち、一番強いものに備える */
-        const thr = c => c.s.skill.nC * (c.s.skill.base + c.s.skill.cp * c.s.skill.nC / 2);
+        const thr = c => c.s.skill.nC * (c.s.skill.base + this.cpOf(c.u, c.s.skill) * c.s.skill.nC / 2);
         const cands = eSlots.filter(c => c.s.skill && !isDefSk(c.s.skill) && !c.s.used && !dused.has(c.u.id + ':' + c.s.i) && c.s.target && c.s.target.u === m.u.id);
         cands.sort((a, b) => thr(b) - thr(a) || b.s.spd - a.s.spd);
         const pick = cands[0];
@@ -769,19 +778,19 @@ class Battle {
   /* ---------- 勝率推定 ---------- */
   estWin(ua, ska, ub, skb, N) {
     N = N || 160; let w = 0, pa = this.headsProb(ua), pb = this.headsProb(ub);
-    const ba = this.clashPow(ua, ub, ska), bb = this.clashPow(ub, ua, skb);
+    const ba = this.clashPow(ua, ub, ska), bb = this.clashPow(ub, ua, skb), ca = this.cpOf(ua, ska), cb = this.cpOf(ub, skb);
     for (let t = 0; t < N; t++) {
       let na = ska.nC, nb = skb.nC, g = 0;
       while (na > 0 && nb > 0 && g++ < 30) {
         let x = 0, y = 0, tr = 0, A, B;
-        do { x = 0; y = 0; for (let i = 0; i < na; i++) if (Math.random() < pa) x++; for (let i = 0; i < nb; i++) if (Math.random() < pb) y++; A = ska.base + x * ska.cp + ba; B = skb.base + y * skb.cp + bb; tr++; } while (A === B && tr < 3);
+        do { x = 0; y = 0; for (let i = 0; i < na; i++) if (Math.random() < pa) x++; for (let i = 0; i < nb; i++) if (Math.random() < pb) y++; A = ska.base + x * ca + ba; B = skb.base + y * cb + bb; tr++; } while (A === B && tr < 3);
         if (A === B) { na--; nb--; } else if (A > B) nb--; else na--;
       }
       if (na > 0 && nb === 0) w++;
     }
     return w / N;
   }
-  powerRange(u, sk, foe) { const b = this.clashPow(u, foe || null, sk); return [sk.base + b, sk.base + sk.nC * sk.cp + b]; }
+  powerRange(u, sk, foe) { const b = this.clashPow(u, foe || null, sk); return [sk.base + b, sk.base + sk.nC * this.cpOf(u, sk) + b]; }
 }
 
 /* ---------- チーム生成 ---------- */

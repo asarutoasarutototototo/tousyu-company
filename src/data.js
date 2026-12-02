@@ -71,12 +71,15 @@ const DEF_RULE = {
 function mkSk(key, n, sin, type, base, cp, nC, fx, extra) {
   return Object.assign({ key, n, sin, type, base, cp, nC, fx: fx || [], kind: 'atk' }, extra || {});
 }
+/* 多体攻撃の説明(合戦なしで、主対象以外にも威力80%で追撃) */
+function aoeText(sk) { return sk.aoe === 'all' ? '主対象以外の全員にも追撃(威力80%)' : `主対象以外の${Math.max(1, sk.aoe - 1)}体にも追撃(威力80%)`; }
 function descSkill(sk) {
   const parts = [];
   const byCoin = {};
   (sk.fx || []).forEach(f => { const k = f.coin === 'last' ? `最後のコイン` : f.coin === '*' ? '全コイン' : f.coin === undefined ? '' : `コイン${f.coin + 1}`; (byCoin[k] = byCoin[k] || []).push(`${trigText(f.t)}${fxText(f)}`); });
   Object.keys(byCoin).forEach(k => parts.push(`${k ? k + ':' : ''}${byCoin[k].join('、')}`));
   if (sk.exec) parts.push(`対象HP50%未満で与ダメージ+${Math.round(sk.exec * 100)}%`);
+  if (sk.aoe) parts.push(aoeText(sk));
   return parts.join(' / ');
 }
 
@@ -102,6 +105,7 @@ function descSkillHtml(sk) {
   rows.sort((a, b) => a.o - b.o);
   const html = rows.map(r => `<div class="dl">${r.k ? `<span class="ct" title="コイン${r.o}">${r.k}</span>` : '<span class="ct none"></span>'}<span class="dt">${r.a.join('<br>')}</span></div>`);
   if (sk.exec) html.push(`<div class="dl"><span class="ct none"></span><span class="dt"><span class="trg use">[追加]</span>対象HP50%未満で与ダメージ <span class="num">+${Math.round(sk.exec * 100)}%</span></span></div>`);
+  if (sk.aoe) html.push(`<div class="dl"><span class="ct none"></span><span class="dt"><span class="trg use">[追加]</span>${aoeText(sk)}</span></div>`);
   return html.length ? `<div class="sdesc">${html.join('')}</div>` : '';
 }
 
@@ -545,46 +549,46 @@ function ES(n, sin, type, base, cp, nC, fx, w, extra) { return Object.assign(mkS
 const eSt = (s, p, c, coin, t, to) => ({ k: 'st', s, p, c, coin, t: t || 'hit', to: to || 'tgt' });
 const ENEMIES = {
   moth: { n: '灯喰らいの蛾', art: 'moth', hp: 330, spd: [2, 5], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1.5, pierce: 1, blunt: .75 }, rs: {}, pass: ['e_scale', 'e_swift'],
-    skills: [ES('鱗粉', 'envy', 'pierce', 3, 2, 2, [eSt('sink', 1, 2, 0)], 3), ES('燈火啜り', 'envy', 'slash', 4, 2, 3, [eSt('sink', 2, 2, 1, 'head')], 2), ES('羽ばたき', 'envy', 'blunt', 3, 2, 2, [], 1)] },
+    skills: [ES('鱗粉', 'envy', 'pierce', 4, 2, 2, [eSt('sink', 1, 2, 0)], 3), ES('燈火啜り', 'envy', 'slash', 4, 2, 3, [eSt('sink', 2, 2, 1, 'head')], 2), ES('羽ばたき', 'envy', 'blunt', 4, 2, 2, [], 1), ES('幻惑の舞', 'envy', 'blunt', 4, 3, 2, [], 1, { kind: 'evade' })] },
   hound: { n: '錆び猟犬', art: 'hound', hp: 420, spd: [4, 7], slots: 1, sc: 1.0, thr: [.5], rt: { slash: .75, pierce: 1.5, blunt: 1 }, rs: { wrath: 1.25 }, pass: ['e_pack', 'e_brute'],
-    skills: [ES('噛みつき', 'wrath', 'slash', 3, 2, 3, [eSt('bleed', 1, 2, 0)], 3), ES('飛びかかり', 'wrath', 'blunt', 4, 2, 2, [], 2), ES('引き裂き', 'wrath', 'slash', 4, 3, 3, [eSt('bleed', 2, 2, 2, 'hit')], 1)] },
+    skills: [ES('噛みつき', 'wrath', 'slash', 4, 2, 3, [eSt('bleed', 1, 2, 0)], 3), ES('飛びかかり', 'wrath', 'blunt', 4, 2, 2, [], 2), ES('引き裂き', 'wrath', 'slash', 4, 3, 3, [eSt('bleed', 2, 2, 2, 'hit')], 1), ES('唸り声', 'wrath', 'blunt', 4, 2, 2, [{ k: 'sp', v: -6, to: 'tgt', t: 'use' }], 1), ES('牙を剥く', 'wrath', 'slash', 4, 2, 2, [], 1, { kind: 'counter' })] },
   puppet: { n: '糸切れ人形', art: 'puppet', hp: 400, spd: [2, 6], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1, pierce: .75, blunt: 1.5 }, rs: { sloth: 1.25 }, pass: ['e_drain', 'e_tough'],
-    skills: [ES('糸の鞭', 'sloth', 'slash', 3, 2, 3, [eSt('feeble', 1, 2, 0)], 3), ES('ぎこちない抱擁', 'sloth', 'blunt', 4, 2, 2, [eSt('rupture', 1, 2, 1)], 2), ES('傀儡の舞', 'sloth', 'pierce', 3, 3, 4, [], 1)] },
+    skills: [ES('糸の鞭', 'sloth', 'slash', 4, 2, 3, [eSt('feeble', 1, 2, 0)], 3), ES('ぎこちない抱擁', 'sloth', 'blunt', 4, 2, 2, [eSt('rupture', 1, 2, 1)], 2), ES('傀儡の舞', 'sloth', 'pierce', 4, 3, 4, [], 1), ES('糸を張る', 'sloth', 'blunt', 4, 2, 2, [], 1, { kind: 'guard' })] },
   shade: { n: '影法師', art: 'shade', hp: 300, spd: [3, 7], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1, pierce: 1, blunt: 1.5 }, rs: { pride: 1.5, envy: .5 }, pass: ['e_curse', 'e_swift'],
-    skills: [ES('影の囁き', 'envy', 'pierce', 3, 2, 3, [eSt('sink', 2, 2, 0)], 3), ES('羨望の爪', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 2, 2, 1, 'head')], 2), ES('成り代わり', 'envy', 'pierce', 3, 3, 3, [{ k: 'sp', v: -8, to: 'tgt', t: 'use' }], 1)] },
+    skills: [ES('影の囁き', 'envy', 'pierce', 4, 2, 3, [eSt('sink', 2, 2, 0)], 3), ES('羨望の爪', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 2, 2, 1, 'head')], 2), ES('成り代わり', 'envy', 'pierce', 4, 3, 3, [{ k: 'sp', v: -8, to: 'tgt', t: 'use' }], 1), ES('影に溶ける', 'envy', 'pierce', 4, 3, 2, [], 1, { kind: 'evade' })] },
   armor: { n: '鐘守の鎧', art: 'armor', hp: 700, spd: [1, 4], slots: 1, sc: 1.15, thr: [.6, .3], rt: { slash: .75, pierce: .75, blunt: 1.5 }, rs: { greed: 1.25 }, pass: ['e_guard', 'e_shield'],
-    skills: [ES('鐘突き', 'pride', 'blunt', 5, 2, 2, [eSt('vuln', 1, 2, 0)], 3), ES('錆の薙ぎ', 'pride', 'slash', 4, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 2), ES('門閉じ', 'pride', 'blunt', 6, 3, 3, [], 1)] },
+    skills: [ES('鐘突き', 'pride', 'blunt', 5, 2, 2, [eSt('vuln', 1, 2, 0)], 3), ES('錆の薙ぎ', 'pride', 'slash', 4, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 2), ES('門閉じ', 'pride', 'blunt', 5, 3, 3, [], 1), ES('鎧を固める', 'pride', 'blunt', 5, 2, 2, [], 2, { kind: 'guard' })] },
   ember_hound: { n: '燼の猟犬', art: 'hound', hp: 470, spd: [4, 8], slots: 1, sc: 1.0, thr: [.5], rt: { slash: .75, pierce: 1.5, blunt: 1 }, rs: { wrath: 1.25 }, pass: ['e_ember', 'e_pack'], pal: { a: '#3a1a18', b: '#ff8a3a', glow: '#ffd23a' },
-    skills: [ES('火の粉噛み', 'wrath', 'slash', 3, 2, 3, [eSt('burn', 2, 2, 0)], 3), ES('燼の跳躍', 'wrath', 'blunt', 4, 2, 2, [], 2), ES('焼き裂き', 'wrath', 'slash', 4, 3, 3, [eSt('burn', 2, 2, 2, 'hit'), eSt('bleed', 1, 2, 2)], 1)] },
+    skills: [ES('火の粉噛み', 'wrath', 'slash', 4, 2, 3, [eSt('burn', 2, 2, 0)], 3), ES('燼の跳躍', 'wrath', 'blunt', 4, 2, 2, [], 2), ES('焼き裂き', 'wrath', 'slash', 4, 3, 3, [eSt('burn', 2, 2, 2, 'hit'), eSt('bleed', 1, 2, 2)], 1), ES('火の輪', 'wrath', 'blunt', 4, 2, 2, [eSt('burn', 1, 2, 1, 'hit')], 1, { aoe: 2 })] },
   silk_puppet: { n: '絹の人形', art: 'puppet', hp: 440, spd: [2, 6], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1.5, pierce: .75, blunt: 1 }, rs: { lust: 1.25 }, pass: ['e_drain', 'e_focus'], pal: { a: '#4a3a6b', b: '#f0d8ff', glow: '#c08aff' },
-    skills: [ES('絹糸の罠', 'sloth', 'pierce', 3, 2, 3, [eSt('tremor', 2, 2, 0)], 3), ES('絡め取り', 'sloth', 'blunt', 4, 2, 2, [eSt('feeble', 2, 2, 1)], 2), ES('糸繰りの宴', 'sloth', 'slash', 4, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 1)] },
+    skills: [ES('絹糸の罠', 'sloth', 'pierce', 4, 2, 3, [eSt('tremor', 2, 2, 0)], 3), ES('絡め取り', 'sloth', 'blunt', 4, 2, 2, [eSt('feeble', 2, 2, 1)], 2), ES('糸繰りの宴', 'sloth', 'slash', 4, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 1), ES('絹の結界', 'sloth', 'blunt', 4, 2, 2, [], 1, { kind: 'guard' })] },
   glass_shade: { n: '硝子の影', art: 'shade', hp: 360, spd: [3, 8], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1.5, pierce: .75, blunt: 1 }, rs: { glut: 1.5, envy: .5 }, pass: ['e_thorn', 'e_swift'], pal: { a: '#0e2a3a', b: '#6ae0ff', glow: '#b8f4ff' },
-    skills: [ES('映し身', 'envy', 'pierce', 3, 2, 3, [eSt('sink', 2, 2, 0)], 3), ES('砕けた囁き', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 2, 2, 1, 'head')], 2), ES('反射の爪', 'envy', 'pierce', 3, 3, 3, [{ k: 'sp', v: -8, to: 'tgt', t: 'use' }], 1)] },
+    skills: [ES('映し身', 'envy', 'pierce', 4, 2, 3, [eSt('sink', 2, 2, 0)], 3), ES('砕けた囁き', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 2, 2, 1, 'head')], 2), ES('反射の爪', 'envy', 'pierce', 4, 3, 3, [{ k: 'sp', v: -8, to: 'tgt', t: 'use' }], 1), ES('鏡の反射', 'envy', 'slash', 4, 2, 2, [], 2, { kind: 'counter' })] },
   bell_knight: { n: '鐘守の騎士', art: 'armor', hp: 780, spd: [1, 5], slots: 1, sc: 1.15, thr: [.6, .3], rt: { slash: .75, pierce: .75, blunt: 1.5 }, rs: { lust: 1.25 }, pass: ['e_guard', 'e_focus'], pal: { a: '#2c3a4a', b: '#9ac4e8', glow: '#cfe8ff' },
-    skills: [ES('蒼鐘の一打', 'pride', 'blunt', 5, 2, 2, [eSt('vuln', 2, 2, 0)], 3), ES('騎士の薙ぎ', 'pride', 'slash', 4, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 2), ES('鳴り止まぬ鐘', 'pride', 'blunt', 6, 3, 3, [], 1)] },
+    skills: [ES('蒼鐘の一打', 'pride', 'blunt', 5, 2, 2, [eSt('vuln', 2, 2, 0)], 3), ES('騎士の薙ぎ', 'pride', 'slash', 4, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 2), ES('鳴り止まぬ鐘', 'pride', 'blunt', 5, 3, 3, [], 1), ES('騎士の構え', 'pride', 'slash', 5, 2, 2, [], 2, { kind: 'counter' })] },
   lantern_moth: { n: '提灯蛾', art: 'moth', hp: 380, spd: [2, 6], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1.5, pierce: 1, blunt: .75 }, rs: {}, pass: ['e_regen', 'e_curse'], pal: { a: '#3a2a14', b: '#ffcf6a', glow: '#fff0b0' },
-    skills: [ES('灯の鱗粉', 'envy', 'pierce', 3, 2, 2, [eSt('burn', 1, 2, 0)], 3), ES('蜜吸い', 'envy', 'slash', 4, 2, 3, [eSt('sink', 2, 2, 1, 'head')], 2), ES('眩い羽ばたき', 'envy', 'blunt', 3, 2, 2, [eSt('feeble', 1, 2, 0)], 1)] },
+    skills: [ES('灯の鱗粉', 'envy', 'pierce', 4, 2, 2, [eSt('burn', 1, 2, 0)], 3), ES('蜜吸い', 'envy', 'slash', 4, 2, 3, [eSt('sink', 2, 2, 1, 'head')], 2), ES('眩い羽ばたき', 'envy', 'blunt', 3, 2, 2, [eSt('feeble', 1, 2, 0)], 1), ES('揺らめく灯', 'envy', 'blunt', 4, 3, 2, [], 1, { kind: 'evade' })] },
   gatekeeper: { n: '錆びた門番ガレス', art: 'armor', boss: 1, hp: 1500, spd: [2, 6], slots: 2, sc: 1.65, thr: [.66, .33], rt: { slash: .75, pierce: 1, blunt: 1.5 }, rs: { greed: 1.5, glut: .75 }, pass: ['e_rage', 'e_guard', 'e_brute', 'e_frenzy', 'e_shield'], pal: { a: '#6b4a3a', b: '#c98a4a', glow: '#ff9a4a' },
-    skills: [ES('門番の鐘撃', 'pride', 'blunt', 4, 2, 3, [eSt('vuln', 2, 2, 1)], 3), ES('錆の薙ぎ払い', 'pride', 'slash', 4, 2, 3, [eSt('rupture', 2, 2, 2, 'hit')], 3), ES('門を閉ざす者', 'pride', 'blunt', 5, 3, 3, [{ k: 'sp', v: -10, to: 'tgt', t: 'use' }], 2, { ph: 1 }), ES('崩落', 'wrath', 'blunt', 6, 3, 4, [eSt('bleed', 3, 3, 3, 'hit')], 2, { ph: 2 })] },
+    skills: [ES('門番の鐘撃', 'pride', 'blunt', 4, 2, 3, [eSt('vuln', 2, 2, 1)], 3), ES('錆の薙ぎ払い', 'pride', 'slash', 4, 2, 3, [eSt('rupture', 2, 2, 2, 'hit')], 3), ES('門を閉ざす者', 'pride', 'blunt', 5, 3, 3, [{ k: 'sp', v: -10, to: 'tgt', t: 'use' }], 2, { ph: 1 }), ES('崩落', 'wrath', 'blunt', 6, 3, 4, [eSt('bleed', 3, 3, 3, 'hit')], 2, { ph: 2 }), ES('門の盾', 'pride', 'blunt', 5, 2, 3, [], 2, { kind: 'guard', ph: 1 }), ES('錆の返し', 'pride', 'slash', 5, 3, 2, [], 2, { kind: 'counter', ph: 1 })] },
   chorus: { n: '仮面の合唱', art: 'chorus', boss: 1, hp: 2000, spd: [3, 7], slots: 2, sc: 1.55, thr: [.66, .33], rt: { slash: 1, pierce: 1.5, blunt: .75 }, rs: { envy: 1.5, lust: .75 }, pass: ['e_drain', 'e_curse', 'e_mist', 'e_ward', 'e_focus'], pal: { a: '#e9e4d6', b: '#b46bff', glow: '#d6a8ff' },
-    skills: [ES('名を奪う歌', 'envy', 'pierce', 3, 2, 3, [eSt('sink', 3, 2, 0), { k: 'sp', v: -6, to: 'tgt', t: 'use' }], 3), ES('嘲笑のコーラス', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 3, 2, 1, 'head')], 3), ES('空白の頁', 'envy', 'blunt', 5, 2, 3, [eSt('feeble', 3, 2, 2)], 2, { ph: 1 }), ES('終曲', 'envy', 'pierce', 6, 3, 4, [eSt('rupture', 3, 3, 3)], 2, { ph: 2 })] },
+    skills: [ES('名を奪う歌', 'envy', 'pierce', 3, 2, 3, [eSt('sink', 3, 2, 0), { k: 'sp', v: -6, to: 'tgt', t: 'use' }], 3), ES('嘲笑のコーラス', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 3, 2, 1, 'head')], 3), ES('空白の頁', 'envy', 'blunt', 5, 2, 3, [eSt('feeble', 3, 2, 2)], 2, { ph: 1 }), ES('終曲', 'envy', 'pierce', 6, 3, 4, [eSt('rupture', 3, 3, 3)], 2, { ph: 2 }), ES('歌の障壁', 'envy', 'blunt', 5, 2, 3, [], 2, { kind: 'guard', ph: 1 }), ES('嘲笑の輪唱', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 2, 2, 1)], 2, { aoe: 'all', ph: 2 })] },
   clock: { n: '時計職人の残響', art: 'clock', boss: 1, hp: 2400, spd: [3, 8], slots: 3, sc: 1.7, thr: [.75, .5, .25], rt: { slash: 1, pierce: 1, blunt: 1.25 }, rs: { sloth: 1.5, pride: .75 }, pass: ['e_rage', 'e_swift', 'e_focus', 'e_frenzy', 'e_vamp'], pal: { a: '#2a2640', b: '#e8c96a', glow: '#ffd979' },
-    skills: [ES('秒針の一閃', 'sloth', 'slash', 4, 2, 3, [eSt('bleed', 2, 3, 0)], 3), ES('歯車の巻き込み', 'sloth', 'blunt', 4, 2, 3, [eSt('rupture', 2, 3, 1)], 3), ES('止まる刻', 'sloth', 'pierce', 5, 3, 3, [{ k: 'bind', coin: 'last', t: 'hit', to: 'tgt' }], 1, { ph: 1 }), ES('終鐘', 'sloth', 'blunt', 6, 3, 4, [eSt('vuln', 3, 3, 3)], 3, { ph: 2 }), ES('時の暴走', 'wrath', 'slash', 6, 3, 5, [eSt('burn', 3, 3, 2)], 3, { ph: 3 })] }
+    skills: [ES('秒針の一閃', 'sloth', 'slash', 4, 2, 3, [eSt('bleed', 2, 3, 0)], 3), ES('歯車の巻き込み', 'sloth', 'blunt', 4, 2, 3, [eSt('rupture', 2, 3, 1)], 3), ES('止まる刻', 'sloth', 'pierce', 5, 3, 3, [{ k: 'bind', coin: 'last', t: 'hit', to: 'tgt' }], 1, { ph: 1 }), ES('終鐘', 'sloth', 'blunt', 6, 3, 4, [eSt('vuln', 3, 3, 3)], 3, { ph: 2 }), ES('時の暴走', 'wrath', 'slash', 6, 3, 5, [eSt('burn', 3, 3, 2)], 3, { ph: 3 }), ES('針をかわす', 'sloth', 'slash', 5, 3, 3, [], 2, { kind: 'evade', ph: 1 }), ES('時の障壁', 'sloth', 'blunt', 6, 2, 3, [], 2, { kind: 'guard', ph: 2 })] }
 };
 ENEMIES.ash_wolf = { n: '灰の狼', art: 'hound', hp: 560, spd: [4, 9], slots: 1, sc: 1.0, thr: [.5], rt: { slash: .75, pierce: 1.25, blunt: 1.25 }, rs: { greed: 1.25, wrath: .75 }, pass: ['e_thorn', 'e_pack', 'e_brute'], pal: { a: '#3a3a40', b: '#c8c8d0', glow: '#e8f0ff' },
-  skills: [ES('灰燼の牙', 'wrath', 'slash', 4, 2, 3, [eSt('bleed', 2, 2, 0)], 3), ES('遠吠え', 'wrath', 'blunt', 4, 2, 2, [{ k: 'sp', v: -6, to: 'tgt', t: 'use' }], 2), ES('群狼の裂爪', 'wrath', 'slash', 5, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 1)] };
+  skills: [ES('灰燼の牙', 'wrath', 'slash', 4, 2, 3, [eSt('bleed', 2, 2, 0)], 3), ES('遠吠え', 'wrath', 'blunt', 4, 2, 2, [{ k: 'sp', v: -6, to: 'tgt', t: 'use' }], 2), ES('群狼の裂爪', 'wrath', 'slash', 5, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 1), ES('灰纏い', 'wrath', 'blunt', 4, 2, 2, [], 1, { kind: 'guard' })] };
 ENEMIES.thread_widow = { n: '糸の未亡人', art: 'puppet', hp: 520, spd: [2, 7], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1.5, pierce: 1, blunt: .75 }, rs: { sloth: .75, lust: 1.25 }, pass: ['e_regen', 'e_drain', 'e_curse'], pal: { a: '#2a1018', b: '#ff5a6e', glow: '#ff8aa0' },
-  skills: [ES('赤糸の絡み', 'sloth', 'pierce', 4, 2, 3, [eSt('sink', 2, 2, 0), eSt('tremor', 1, 2, 1)], 3), ES('喪の抱擁', 'sloth', 'blunt', 5, 2, 2, [eSt('feeble', 2, 2, 1)], 2), ES('糸車', 'sloth', 'slash', 4, 3, 3, [eSt('bleed', 2, 2, 2, 'hit')], 1)] };
+  skills: [ES('赤糸の絡み', 'sloth', 'pierce', 4, 2, 3, [eSt('sink', 2, 2, 0), eSt('tremor', 1, 2, 1)], 3), ES('喪の抱擁', 'sloth', 'blunt', 5, 2, 2, [eSt('feeble', 2, 2, 1)], 2), ES('糸車', 'sloth', 'slash', 4, 3, 3, [eSt('bleed', 2, 2, 2, 'hit')], 1), ES('巣の守り', 'sloth', 'blunt', 4, 2, 2, [], 1, { kind: 'guard' }), ES('絡め糸', 'sloth', 'pierce', 4, 2, 3, [{ k: 'bind', coin: 'last', t: 'hit', to: 'tgt' }], 1, { ph: 1 })] };
 ENEMIES.prism_shade = { n: '虹の影', art: 'shade', hp: 420, spd: [3, 9], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1, pierce: 1.5, blunt: .75 }, rs: { envy: .5, pride: 1.5 }, pass: ['e_curse', 'e_mist'], pal: { a: '#2a1a4a', b: '#ff9ae0', glow: '#9aeaff' },
-  skills: [ES('七色の囁き', 'envy', 'pierce', 4, 2, 3, [eSt('sink', 2, 2, 0), { k: 'sp', v: -5, to: 'tgt', t: 'use' }], 3), ES('屈折', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 3, 2, 1, 'head')], 2), ES('虹の裂け目', 'envy', 'pierce', 5, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 1)] };
+  skills: [ES('七色の囁き', 'envy', 'pierce', 4, 2, 3, [eSt('sink', 2, 2, 0), { k: 'sp', v: -5, to: 'tgt', t: 'use' }], 3), ES('屈折', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 3, 2, 1, 'head')], 2), ES('虹の裂け目', 'envy', 'pierce', 5, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 1), ES('屈折', 'envy', 'blunt', 5, 3, 2, [], 1, { kind: 'evade' })] };
 ENEMIES.bronze_sentinel = { n: '青銅の番兵', art: 'armor', hp: 920, spd: [1, 5], slots: 1, sc: 1.2, thr: [.6, .3], rt: { slash: .75, pierce: .75, blunt: 1.5 }, rs: { wrath: 1.25 }, pass: ['e_guard', 'e_thorn', 'e_shield'], pal: { a: '#4a3020', b: '#d9a05a', glow: '#ffd890' },
-  skills: [ES('青銅の拳', 'pride', 'blunt', 6, 2, 2, [eSt('vuln', 2, 2, 0)], 3), ES('番兵の薙ぎ', 'pride', 'slash', 5, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 2), ES('門前払い', 'pride', 'blunt', 7, 3, 3, [{ k: 'sp', v: -8, to: 'tgt', t: 'use' }], 1)] };
+  skills: [ES('青銅の拳', 'pride', 'blunt', 6, 2, 2, [eSt('vuln', 2, 2, 0)], 3), ES('番兵の薙ぎ', 'pride', 'slash', 5, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 2), ES('門前払い', 'pride', 'blunt', 6, 3, 3, [{ k: 'sp', v: -8, to: 'tgt', t: 'use' }], 1), ES('青銅の盾', 'pride', 'blunt', 6, 2, 2, [], 2, { kind: 'guard' }), ES('番兵の反撃', 'pride', 'slash', 5, 2, 2, [], 1, { kind: 'counter' })] };
 ENEMIES.dawn_moth = { n: '暁の蛾', art: 'moth', hp: 460, spd: [3, 8], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1.5, pierce: 1, blunt: .75 }, rs: { greed: 1.25 }, pass: ['e_scale', 'e_mist', 'e_vamp'], pal: { a: '#4a2a3a', b: '#ffb0c8', glow: '#fff0d0' },
-  skills: [ES('暁の鱗粉', 'envy', 'pierce', 4, 2, 2, [eSt('burn', 2, 2, 0), eSt('sink', 1, 2, 1)], 3), ES('曙の羽ばたき', 'envy', 'blunt', 4, 2, 2, [eSt('feeble', 2, 2, 0)], 2), ES('朝焼けの吸血', 'envy', 'slash', 5, 2, 3, [eSt('sink', 2, 2, 1, 'head')], 2)] };
+  skills: [ES('暁の鱗粉', 'envy', 'pierce', 4, 2, 2, [eSt('burn', 2, 2, 0), eSt('sink', 1, 2, 1)], 3), ES('曙の羽ばたき', 'envy', 'blunt', 4, 2, 2, [eSt('feeble', 2, 2, 0)], 2), ES('朝焼けの吸血', 'envy', 'slash', 5, 2, 3, [eSt('sink', 2, 2, 1, 'head')], 2), ES('朝霧に消える', 'envy', 'blunt', 5, 3, 2, [], 1, { kind: 'evade' })] };
 ENEMIES.dawnclock = { n: '夜明けの時計守', art: 'clock', boss: 1, hp: 3600, spd: [4, 9], slots: 3, sc: 1.75, thr: [.75, .5, .25], rt: { slash: 1, pierce: 1, blunt: 1.25 }, rs: { sloth: 1.5, wrath: .75, pride: 1.25 }, pass: ['e_rage', 'e_regen', 'e_brute', 'e_frenzy', 'e_focus', 'e_ward'], pal: { a: '#3a2a4a', b: '#ffb0c8', glow: '#ffe0a0' },
-  skills: [ES('暁の秒針', 'sloth', 'slash', 5, 2, 3, [eSt('bleed', 3, 3, 0)], 3), ES('夜明けの歯車', 'sloth', 'blunt', 5, 2, 3, [eSt('rupture', 3, 3, 1)], 3), ES('刻の逆行', 'sloth', 'pierce', 5, 3, 3, [eSt('vuln', 3, 3, 2, 'hit'), { k: 'sp', v: -6, to: 'tgt', t: 'use' }], 2), ES('終焉の鐘', 'sloth', 'blunt', 7, 3, 4, [], 1)] };
+  skills: [ES('暁の秒針', 'sloth', 'slash', 5, 2, 3, [eSt('bleed', 3, 3, 0)], 3), ES('夜明けの歯車', 'sloth', 'blunt', 5, 2, 3, [eSt('rupture', 3, 3, 1)], 3), ES('刻の逆行', 'sloth', 'pierce', 5, 3, 3, [eSt('vuln', 3, 3, 2, 'hit'), { k: 'sp', v: -6, to: 'tgt', t: 'use' }], 2), ES('終焉の鐘', 'sloth', 'blunt', 7, 3, 4, [], 1), ES('暁をかわす', 'sloth', 'slash', 6, 3, 3, [], 2, { kind: 'evade', ph: 1 }), ES('夜明けの盾', 'sloth', 'blunt', 6, 2, 3, [], 2, { kind: 'guard', ph: 2 })] };
 ENEMIES.mira = { n: '鏡の女王ミラ', art: 'chorus', boss: 1, hp: 2800, spd: [3, 8], slots: 3, sc: 1.6, thr: [.75, .5, .25], rt: { slash: 1, pierce: 1.25, blunt: 1 }, rs: { envy: 1.5, lust: .75, pride: 1.25 }, pass: ['e_rage', 'e_thorn', 'e_curse', 'e_mist', 'e_ward', 'e_focus'], pal: { a: '#d8f0ff', b: '#5ab0ff', glow: '#bfe4ff' },
-  skills: [ES('鏡割り', 'envy', 'slash', 4, 2, 3, [eSt('rupture', 2, 3, 0)], 3), ES('反転の囁き', 'envy', 'pierce', 4, 2, 3, [eSt('sink', 3, 2, 1, 'head'), { k: 'sp', v: -6, to: 'tgt', t: 'use' }], 3), ES('無数の自分', 'envy', 'pierce', 5, 3, 3, [eSt('vuln', 3, 3, 2, 'hit')], 2), ES('砕けた世界', 'envy', 'blunt', 6, 3, 4, [], 1)] };
+  skills: [ES('鏡割り', 'envy', 'slash', 4, 2, 3, [eSt('rupture', 2, 3, 0)], 3), ES('反転の囁き', 'envy', 'pierce', 4, 2, 3, [eSt('sink', 3, 2, 1, 'head'), { k: 'sp', v: -6, to: 'tgt', t: 'use' }], 3), ES('無数の自分', 'envy', 'pierce', 5, 3, 3, [eSt('vuln', 3, 3, 2, 'hit')], 2), ES('砕けた世界', 'envy', 'blunt', 6, 3, 4, [], 1), ES('鏡の反射', 'envy', 'slash', 5, 3, 3, [], 3, { kind: 'counter', ph: 1 }), ES('映し身の盾', 'envy', 'blunt', 5, 2, 3, [], 2, { kind: 'guard', ph: 2 })] };
 
 /* ---------- ステージ ---------- */
 const CHAPTERS = [
@@ -699,6 +703,10 @@ const MIRROR_EVENTS = [
 /* ---------- 成長・経済 ---------- */
 const LV_MAX = 410;
 const lvCost = lv => lv <= 30 ? 50 + lv * 45 : 1400 + 30 * (lv - 30);
+/* 強化コスト(糸): 収入側の基準 lvCost に、Lvが上がるほど大きくなる倍率を掛ける(1Lvごとに+0.5%、最大+80%)。
+   報酬の計算(ステージ・採掘・塔・放置)は lvCost のまま。レベル下降の返還は購入時の価格で計算する(state.js の lvPaid) */
+const lvUpMul = lv => 1 + Math.min(.8, Math.max(0, lv - 1) * .005);
+const lvUpCost = lv => Math.round(lvCost(lv) * lvUpMul(lv) / 5) * 5;
 const PULL_COST = 160;
 const OIL_MAX = 99, STAGE_OIL = 6;
 const RATE = { r3: .04, r2: .22 };

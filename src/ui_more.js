@@ -244,7 +244,7 @@ function loginModal() {
 })();
 
 /* ============ 週替わりの試練 ============ */
-const TRIAL_BOSSES = ['gatekeeper', 'chorus', 'clock', 'mira', 'dawnclock'];
+const TRIAL_BOSSES = BOSS_BASES.slice();   /* data_enemy.js の既存5体 + 新5体 */
 const TRIAL_DIFF = [{ n: '並', lv: 15, hp: 8, mul: 1 }, { n: '難', lv: 25, hp: 10, mul: 1.5 }, { n: '極', lv: 35, hp: 12, mul: 2 }];
 const TRIAL_TURNS = 5, TRIAL_OIL = 10;
 const TRIAL_TIERS = [{ p: 20, th: 300 }, { p: 40, s: 150 }, { p: 60, tk: 2 }, { p: 80, s: 300 }, { p: 100, tk: 3, s: 500 }];
@@ -474,10 +474,10 @@ Object.assign(ACT, {
 });
 
 /* ---------- レベル下降(下げた分に使った糸を返還) ---------- */
-function levelDownRefund(sid, to) { const from = sLv(sid); let r = 0; for (let k = Math.max(1, to); k < from; k++) r += lvCost(k); return r; }
+function levelDownRefund(sid, to) { const from = sLv(sid); let r = 0; for (let k = Math.max(1, to); k < from; k++) r += lvPaid(sid, k); return r; }
 function levelDownTo(sid, to) {
   const from = sLv(sid); to = Math.max(1, Math.min(from, Math.floor(+to) || from)); if (to >= from) return null;
-  const r = levelDownRefund(sid, to); S.thread += r; S.lv[sid] = to; saveState(); return { from, to, refund: r };
+  const r = levelDownRefund(sid, to); S.thread += r; S.lv[sid] = to; const lb = ensureLvBase(); lb[sid] = Math.min(lb[sid] || 1, to); saveState(); return { from, to, refund: r };
 }
 Object.assign(ACT, {
   rldn() {

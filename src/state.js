@@ -62,8 +62,22 @@ function chaptersCleared() { let n = 0; for (let k = 1; k <= CHAPTERS.length; k+
 function lvCap() { return Math.min(LV_MAX, 10 + 5 * chaptersCleared()); }
 function levelUpMany(sid, n) { let c = 0; while (c < n && levelUp(sid)) c++; return c; }
 function levelUp(sid) {
-  const lv = sLv(sid); if (lv >= lvCap()) return false; const c = lvCost(lv);
+  ensureLvBase(); const lv = sLv(sid); if (lv >= lvCap()) return false; const c = lvUpCost(lv);
   if (S.thread < c) return false; S.thread -= c; S.lv[sid] = lv + 1; saveState(); return true;
+}
+/* 強化コスト改定前(旧価格 lvCost)で上げたLvの記録。Lv < lvBase[sid] の段階は旧価格、それ以上は新価格(lvUpCost)で購入したものとして扱う。
+   旧セーブは最初の強化/下降の直前に「現在のLvまでは旧価格」として初期化する(返還額が購入額を上回らないようにする) */
+function ensureLvBase() { if (!S.lvBase) { S.lvBase = {}; SINNER_KEYS.forEach(id => { S.lvBase[id] = sLv(id); }); } return S.lvBase; }
+const lvPaid = (sid, k) => k < (ensureLvBase()[sid] || 1) ? lvCost(k) : lvUpCost(k);
+/* 糸→灯守の欠片: 初期(プレイヤーLv1)は糸5000個で欠片1個。プレイヤーLvが1上がるごとに、必要な糸が500個ずつ増える */
+const THREAD_PER_FRAG = 5000, THREAD_PER_FRAG_STEP = 500;
+const playerLv = () => Math.max(1, Math.floor((S.pl && S.pl.lv) || 1));
+const threadPerFrag = () => THREAD_PER_FRAG + THREAD_PER_FRAG_STEP * (playerLv() - 1);
+function threadToFrag(sid, n) {
+  if (!SINNERS[sid]) return 0;
+  const rate = threadPerFrag(); n = Math.max(0, Math.min(Math.floor(+n) || 0, Math.floor(S.thread / rate)));
+  if (!n) return 0;
+  S.thread -= n * rate; S.frag = S.frag || {}; S.frag[sid] = (S.frag[sid] || 0) + n; saveState(); return n;
 }
 function powerOf(sid) { const id = sIdent(sid), lv = sLv(sid); return Math.round((SINNERS[sid].hp * (1 + BAL.hpLvA * (lv - 1)) / 4 + (4 + lv) * 12) * (1 + .05 * (sSync(id.key) - 1)) * (1 + .04 * (id.tier - 1))); }
 function stageIndex(id) { return STAGES.findIndex(s => s.id === id); }

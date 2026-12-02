@@ -16,7 +16,9 @@ const ENPAL = {
   shade: { a: '#120f20', b: '#7a6cff', glow: '#9fb4ff' },
   armor: { a: '#4a3c36', b: '#c9a24a', glow: '#ffb347' },
   chorus: { a: '#e9e4d6', b: '#b46bff', glow: '#d6a8ff' },
-  clock: { a: '#2a2640', b: '#e8c96a', glow: '#ffd979' }
+  clock: { a: '#2a2640', b: '#e8c96a', glow: '#ffd979' },
+  spider: { a: '#2e2438', b: '#d98cff', glow: '#ffe39a' },
+  lantern: { a: '#4a2a16', b: '#ff9a4a', glow: '#ffe2a0' }
 };
 function wob(t, s, a) { return Math.sin(t * s) * a; }
 
@@ -229,7 +231,104 @@ function gear(c, x, y, r, n, th, fill, stroke) {
   for (let i = 0; i < n; i++) { const a0 = i * TAU / n, a1 = a0 + TAU / n * .5; c.lineTo(Math.cos(a0 - .05) * r, Math.sin(a0 - .05) * r); c.lineTo(Math.cos(a0 + .05) * (r + th), Math.sin(a0 + .05) * (r + th)); c.lineTo(Math.cos(a1 - .05) * (r + th), Math.sin(a1 - .05) * (r + th)); c.lineTo(Math.cos(a1 + .05) * r, Math.sin(a1 + .05) * r); }
   c.closePath(); c.moveTo(r * .55, 0); c.arc(0, 0, r * .55, 0, TAU, true); c.fillStyle = fill; c.fill('evenodd'); c.strokeStyle = stroke; c.lineWidth = 2; c.stroke(); c.restore();
 }
-const ART = { moth: artMoth, hound: artHound, puppet: artPuppet, shade: artShade, armor: artArmor, chorus: artChorus, clock: artClock };
+
+/* 灯蜘蛛: 灯を腹に抱えた大蜘蛛。天井から糸を垂らし、八本脚でにじり寄る(左向き) */
+function artSpider(c, t, p, boss) {
+  const bob = wob(t, 2.4, 4), tw = wob(t, 1.3, .03);
+  glowDot(c, 10, -140, 220, p.glow, .12);
+  // 天井から垂れる糸
+  const tx = 48 + wob(t, 1.1, 5);
+  c.save(); c.strokeStyle = rgba(p.glow, .4); c.lineWidth = 2.2; c.beginPath(); c.moveTo(48, -780); c.lineTo(tx, -250 + bob); c.stroke();
+  c.strokeStyle = rgba(p.glow, .18); c.lineWidth = 1.4; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-120 + i * 140, -780); c.quadraticCurveTo(-60 + i * 120, -520, tx - 40 + i * 40, -300 + bob); c.stroke(); } c.restore();
+  const leg = (k, far) => {
+    const gx = [-214, -122, -4, 124][k] + (far ? 26 : 0), sw = Math.sin(t * 4.2 + k * 1.7 + (far ? 1.3 : 0)) * 7, lift = Math.max(0, Math.sin(t * 4.2 + k * 1.7 + (far ? 1.3 : 0))) * 12;
+    const ax = -58 + k * 12 + (far ? 10 : 0), ay = -140 + bob + (far ? -6 : 0);
+    const kx = ax + (gx - ax) * .46 + (k < 2 ? -26 : 30), ky = -300 - (k === 1 || k === 2 ? 22 : 0) + (far ? 14 : 0) + bob - lift * .5;
+    const col = far ? dark(p.a, .38) : p.a, rim = far ? rgba(p.b, .25) : p.b;
+    shp(c, cc => capsule(cc, ax, ay, kx, ky, 9, 7), col, { rim, sh: far ? .3 : .45, rw: 4, ow: far ? 2 : 2.4 });
+    shp(c, cc => capsule(cc, kx, ky, gx + sw, -lift, 6.5, 2.4), dark(col, .12), { rim, sh: .3, rw: 3, ow: far ? 2 : 2.4 });
+    c.fillStyle = rgba(p.b, far ? .35 : .75); c.beginPath(); c.arc(kx, ky, 4.6, 0, TAU); c.fill();
+  };
+  [0, 1, 2, 3].forEach(k => leg(k, true));
+  // 腹部(灯の紋)
+  c.save(); c.translate(46, -176 + bob); c.rotate(-.12 + tw);
+  const g = c.createRadialGradient(-18, -22, 6, 0, 0, 96); g.addColorStop(0, light(p.a, .16)); g.addColorStop(.6, p.a); g.addColorStop(1, dark(p.a, .42));
+  shp(c, P.ell(0, 0, 82, 68), g, { rim: p.b, sh: .55 });
+  c.save(); c.beginPath(); P.ell(0, 0, 82, 68)(c); c.clip();
+  c.strokeStyle = rgba(p.b, .38); c.lineWidth = 3; for (let i = -2; i <= 2; i++) { c.beginPath(); c.ellipse(i * 24, 0, 13, 64, 0, 0, TAU); c.stroke(); }
+  c.restore();
+  glowDot(c, 0, 2, 54, p.glow, .85 + Math.sin(t * 3) * .1);
+  c.fillStyle = rgba(light(p.glow, .5), .95); c.beginPath(); c.moveTo(-11, -18); c.lineTo(11, -18); c.lineTo(1, 0); c.lineTo(11, 18); c.lineTo(-11, 18); c.lineTo(-1, 0); c.closePath(); c.fill();
+  c.restore();
+  [0, 1, 2, 3].forEach(k => leg(k, false));
+  // 頭胸部
+  const hx = -60, hy = -140 + bob;
+  shp(c, P.ell(hx, hy, 48, 40, -.1), light(p.a, .07), { rim: p.b, sh: .5 });
+  c.save(); c.beginPath(); P.ell(hx, hy, 48, 40, -.1)(c); c.clip(); c.strokeStyle = rgba(p.b, .25); c.lineWidth = 2; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(hx + 6, hy + 8, 18 + i * 12, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); } c.restore();
+  // 触肢と牙
+  shp(c, cc => capsule(cc, hx - 40, hy + 10, hx - 70 + wob(t, 3, 3), hy + 40, 6, 4), dark(p.a, .1), { rim: p.b, sh: .3, rw: 3 });
+  [[hx - 46, hy + 22, -1], [hx - 32, hy + 28, 1]].forEach(f => {
+    shp(c, cc => capsule(cc, f[0], f[1], f[0] - 8 + f[2] * 4, f[1] + 32 + wob(t, 4 + f[2], 2), 7, 1.8), '#eadfc8', { rim: p.glow, sh: .35, rw: 3, ow: 1.8 });
+    glowDot(c, f[0] - 8 + f[2] * 4, f[1] + 32, 10, p.glow, .6);
+  });
+  // 目(灯のように光る)
+  const eyes = [[-86, -158, 10], [-68, -166, 8], [-98, -140, 6.5], [-80, -146, 5.5]];
+  if (boss) eyes.push([-58, -172, 5], [-46, -160, 4.5]);
+  eyes.forEach(e => { const y = e[1] + bob; c.fillStyle = '#120a14'; c.beginPath(); c.arc(e[0], y, e[2] + 2, 0, TAU); c.fill(); glowDot(c, e[0], y, e[2] * 3.4, p.glow, .9); c.fillStyle = light(p.glow, .6); c.beginPath(); c.arc(e[0] - 1.5, y - 1.5, e[2] * .45, 0, TAU); c.fill(); });
+  if (boss) { // 冠のような背棘
+    c.fillStyle = p.b; c.strokeStyle = '#0d0b14'; c.lineWidth = 2;
+    for (let i = 0; i < 5; i++) { const x = -20 + i * 26, h = 40 + (i === 2 ? 22 : 0) - Math.abs(i - 2) * 6; c.beginPath(); c.moveTo(x - 9, -236 + bob + Math.abs(i - 2) * 4); c.lineTo(x, -236 - h + bob + Math.abs(i - 2) * 4); c.lineTo(x + 9, -236 + bob + Math.abs(i - 2) * 4); c.closePath(); c.fill(); c.stroke(); }
+  }
+}
+/* 提灯お化け: 破れた紙提灯に火が灯り、顔になった亡霊。ふわふわ漂う(左向き) */
+function artLantern(c, t, p, boss) {
+  const hov = wob(t, 1.9, 10), sw = wob(t, 1.3, .06), fl = .88 + Math.sin(t * 9) * .08 + Math.sin(t * 13.7) * .05;
+  c.translate(0, -90 + hov);
+  glowDot(c, 0, -270, 250, p.glow, .3 * fl);
+  // 切れた鎖
+  c.save(); c.strokeStyle = '#17120e'; c.lineWidth = 5.5;
+  for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(wob(t, 1.3, 3) * (i + 1) * .3, -420 - i * 34, 10, 18, 0, 0, TAU); c.stroke(); }
+  c.restore();
+  c.save(); c.translate(0, -392); c.rotate(sw); c.translate(0, 392);
+  // 炎(上の口からのぞく)
+  const flame = (cx, cy, w, h, a) => { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(0, cy, 0, cy - h); g.addColorStop(0, rgba(p.glow, a)); g.addColorStop(.6, rgba(p.b, a * .7)); g.addColorStop(1, rgba(p.b, 0)); c.fillStyle = g; c.beginPath(); c.moveTo(cx - w, cy); c.bezierCurveTo(cx - w * 1.1, cy - h * .4, cx + wob(t, 11, 5), cy - h * .7, cx + wob(t, 8, 6), cy - h); c.bezierCurveTo(cx + w * .5 + wob(t, 7, 4), cy - h * .6, cx + w * 1.1, cy - h * .3, cx + w, cy); c.closePath(); c.fill(); c.restore(); };
+  flame(0, -380, 26, 90 * fl, .95); flame(8, -380, 14, 62 * fl, .8);
+  // 提灯本体
+  const body = cc => { cc.moveTo(-48, -374); cc.bezierCurveTo(-82, -340, -70, -208, -44, -170); cc.lineTo(44, -170); cc.bezierCurveTo(70, -208, 82, -340, 48, -374); cc.closePath(); };
+  const g = c.createRadialGradient(0, -270, 8, 0, -270, 108); g.addColorStop(0, light(p.glow, .5)); g.addColorStop(.45, p.glow); g.addColorStop(.85, p.b); g.addColorStop(1, p.a);
+  shp(c, body, g, { rim: p.glow, sh: .3, rw: 8, ow: 2.8 });
+  c.save(); c.beginPath(); body(c); c.clip();
+  c.strokeStyle = rgba(p.a, .6); c.lineWidth = 3.4;
+  for (let i = 0; i < 7; i++) { const y = -362 + i * 29; c.beginPath(); c.ellipse(0, y, 74 - Math.abs(i - 3) * -2 - 20 + Math.abs(i - 3) * 6, 9, 0, 0, Math.PI); c.stroke(); }
+  c.strokeStyle = rgba(p.a, .3); c.lineWidth = 2; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * 15, -374); c.quadraticCurveTo(i * 26, -270, i * 14, -170); c.stroke(); }
+  // 破れ目
+  c.fillStyle = rgba(p.a, .75); c.beginPath(); c.moveTo(34, -336); c.lineTo(58, -318); c.lineTo(40, -312); c.lineTo(52, -296); c.lineTo(28, -304); c.closePath(); c.fill();
+  c.restore();
+  // 顔
+  c.fillStyle = '#1a0f0a';
+  [[-24, -292, -.3], [24, -296, .3]].forEach(e => { c.beginPath(); c.ellipse(e[0], e[1], 9.5, 17, e[2], 0, TAU); c.fill(); glowDot(c, e[0] - 1, e[1] - 3, 9, '#ffffff', .6); });
+  c.beginPath(); c.moveTo(-38, -248); c.quadraticCurveTo(0, -196, 38, -248); c.quadraticCurveTo(0, -232, -38, -248); c.closePath(); c.fill();
+  c.fillStyle = '#e0607a'; c.beginPath(); c.ellipse(8, -226 + wob(t, 4, 2), 11, 14, .1, 0, Math.PI); c.fill();
+  // 笠と台座
+  shp(c, P.rr(-54, -396, 108, 24, 9), '#241816', { rim: p.b, sh: .5 });
+  shp(c, P.rr(-48, -176, 96, 20, 8), '#241816', { rim: p.b, sh: .5 });
+  // 房
+  for (let i = 0; i < 5; i++) { const x = -34 + i * 17, ph = i * .9; c.save(); c.strokeStyle = rgba(i % 2 ? p.glow : p.b, .9); c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, -158); c.quadraticCurveTo(x + wob(t, 2.2 + i * .3, 9), -118, x + wob(t, 2.8 + ph, 12), -72 - (i % 2) * 22); c.stroke(); c.restore(); }
+  c.restore();
+  // 火の手
+  [-1, 1].forEach((s, i) => {
+    c.save(); const a = wob(t, 2 + i, .18), x0 = s * 66, y0 = -272; c.translate(x0, y0); c.rotate(a * s);
+    c.strokeStyle = '#0c0a18'; c.lineWidth = 13; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(s * 40, 20, s * 68, 4 + i * 16); c.stroke();
+    c.strokeStyle = rgba(p.glow, .5); c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(s * 40, 20, s * 68, 4 + i * 16); c.stroke();
+    glowDot(c, s * 70, 4 + i * 16, 34 * fl, p.glow, .95); glowDot(c, s * 70, -2 + i * 16, 16, '#ffffff', .8); c.restore();
+  });
+  // 浮かぶ火の粉
+  for (let i = 0; i < 7; i++) { const ph = (t * .5 + i * .143) % 1, x = Math.sin(i * 2.3 + t) * 70, y = -300 - ph * 220; c.save(); c.globalAlpha = (1 - ph) * .8; glowDot(c, x, y, 9 + (i % 3) * 3, p.glow, .9); c.restore(); }
+  if (boss) { // 周りを巡る小提灯
+    for (let i = 0; i < 3; i++) { const a = t * .8 + i * TAU / 3, x = Math.cos(a) * 150, y = -250 + Math.sin(a) * 34, z = Math.sin(a); c.save(); c.globalAlpha = .75 + z * .25; glowDot(c, x, y, 42, p.glow, .55); shp(c, P.ell(x, y, 17, 22), p.glow, { rim: p.b, sh: .3, rw: 4 }); shp(c, P.rr(x - 11, y - 25, 22, 6, 2), '#241816', { sh: 0, ow: 1.4 }); c.restore(); }
+  }
+}
+const ART = { moth: artMoth, hound: artHound, puppet: artPuppet, shade: artShade, armor: artArmor, chorus: artChorus, clock: artClock, spider: artSpider, lantern: artLantern };
 const EOFF = {};
 /* 敵描画。facing=-1 が左向き(基準)。st:{t, flash, tint, alpha, sx, sy, rot} */
 function drawEnemy(ctx, e, x, y, scale, facing, st) {
@@ -246,4 +345,4 @@ function drawEnemy(ctx, e, x, y, scale, facing, st) {
   } else art(ctx, st.t || 0, pal, e.boss);
   ctx.restore();
 }
-const ENEMY_H = { moth: 420, hound: 240, puppet: 430, shade: 470, armor: 520, chorus: 520, clock: 560 };
+const ENEMY_H = { moth: 420, hound: 240, puppet: 430, shade: 470, armor: 520, chorus: 520, clock: 560, spider: 330, lantern: 470 };

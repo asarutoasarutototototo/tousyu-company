@@ -173,9 +173,26 @@ function scrShop() {
   setScene('plain', 'library'); setTop('交換所', true);
   const e = exState();
   const rows = SHOP.map(it => { const n = e.cnt['shop_' + it.id] || 0, left = it.lim - n, ok = left > 0 && S.shards >= it.cost && (!it.can || it.can()); return `<div class="mrow ${left <= 0 ? 'done' : ''}"><div class="mt"><b>${esc(it.n)}</b><small>${esc(it.d)}</small><small>${left === Infinity ? '交換回数 無制限' : '本日あと ' + left + ' 回'}</small></div><div class="rw"><span>星屑 ${it.cost}</span></div><button class="btn sm ${ok ? 'pri' : ''}" data-act="shopbuy" data-id="${it.id}" ${ok ? '' : 'disabled'}>${left <= 0 ? '売切' : '交換'}</button></div>`; }).join('');
-  scr(`<div class="sec-h"><h2>交換所</h2><span class="eyebrow">EXCHANGE / 毎日0時に入荷</span></div><div class="panel pad">${rows}</div>`);
+  if (!SHOP_SID || !SINNERS[SHOP_SID]) SHOP_SID = (S.team && S.team[0]) || SINNER_KEYS[0];
+  scr(`<div class="sec-h"><h2>交換所</h2><span class="eyebrow">EXCHANGE / 毎日0時に入荷</span></div><div class="panel pad">${rows}</div>${fragExHtml(SHOP_SID)}`);
+}
+/* 糸 → 灯守の欠片(交換所・灯守一覧で共通)。レートは state.js の threadPerFrag */
+let SHOP_SID = null;
+function fragExHtml(sid) {
+  const rate = threadPerFrag(), max = Math.floor(S.thread / rate), b = (n, label) => `<button class="btn sm ${max >= n ? 'pri' : ''}" data-act="tfrag" data-sid="${sid}" data-n="${n}" ${max >= n ? '' : 'disabled'}>${label}</button>`;
+  const chips = SINNER_KEYS.map(k => `<button class="btn sm ${k === sid ? 'pri' : ''}" data-act="fxsel" data-sid="${k}">${esc(SINNERS[k].n)} <small>${(S.frag || {})[k] || 0}</small></button>`).join(' ');
+  return `<div class="panel pad" style="margin-top:12px"><div class="eyebrow">THREAD → FRAGMENT</div><h3 style="margin:2px 0 6px">糸 → 灯守の欠片</h3>
+  <p style="font-size:13px;color:var(--dim);margin:0 0 8px">欠片1個 = <b class="num" style="color:var(--lamp)">糸 ${rate.toLocaleString()}</b>(プレイヤーLv${playerLv()})。プレイヤーLvが1上がるごとに、必要な糸が${THREAD_PER_FRAG_STEP}個ずつ増えます。欠片は未所持の人格との交換に使えます。</p>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${chips}</div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${b(1, '欠片 +1')} ${b(10, '+10')} ${b(100, '+100')} <button class="btn sm ${max ? 'pri' : ''}" data-act="tfrag" data-sid="${sid}" data-n="max" ${max ? '' : 'disabled'}>最大(+${max})</button> <span style="font-size:12px;color:var(--dim)">所持: 糸 ${S.thread.toLocaleString()} ／ ${esc(SINNERS[sid].n)}の欠片 ${(S.frag || {})[sid] || 0}</span></div></div>`;
 }
 Object.assign(ACT, {
+  fxsel(d) { if (SINNERS[d.sid]) { SHOP_SID = d.sid; go('shop', null, true); } },
+  tfrag(d) {
+    const sid = d.sid || SHOP_SID, rate = threadPerFrag(), n = d.n === 'max' ? Math.floor(S.thread / rate) : +d.n, c = threadToFrag(sid, n);
+    if (!c) { SFX.play('deny'); toast(`糸が足りません(欠片1個 = 糸 ${rate.toLocaleString()})`); return; }
+    SFX.play('ok'); toast(`糸 ${(c * rate).toLocaleString()} を ${SINNERS[sid].n}の欠片 ${c}個 に変換しました`); refreshRes(); go(CUR === 'roster' ? 'roster' : 'shop', null, true);
+  },
   shopbuy(d) {
     const it = SHOP.find(x => x.id === d.id), e = exState(), n = e.cnt['shop_' + it.id] || 0;
     if (!it || n >= it.lim || S.shards < it.cost || (it.can && !it.can())) return;

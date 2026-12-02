@@ -28,11 +28,11 @@ function enemySpots(n) {
   };
   return T[Math.max(1, Math.min(5, n))];
 }
-const ENEMY_SC = { moth: .58, hound: .7, puppet: .54, shade: .5, armor: .5, chorus: .5, clock: .44 };
+const ENEMY_SC = { moth: .58, hound: .7, puppet: .54, shade: .5, armor: .5, chorus: .5, clock: .44, spider: .62, lantern: .52 };
 /* 実測した絵の頭頂高(プレート・ダメージ表示の基準) */
-const ENEMY_TOP = { moth: 600, hound: 240, puppet: 520, shade: 560, armor: 530, chorus: 555, clock: 570 };
-const ENEMY_APPR = { moth: 'flutter', hound: 'leap', puppet: 'jerk', shade: 'glide', armor: 'stomp', chorus: 'glide', clock: 'glide' };
-const ENEMY_COL = { moth: '#c9a8ff', hound: '#ff6b6b', puppet: '#e6c27a', shade: '#9a7bff', armor: '#ffb347', chorus: '#ff9ac0', clock: '#f0c44f' };
+const ENEMY_TOP = { moth: 600, hound: 240, puppet: 520, shade: 560, armor: 530, chorus: 555, clock: 570, spider: 340, lantern: 470 };
+const ENEMY_APPR = { moth: 'flutter', hound: 'leap', puppet: 'jerk', shade: 'glide', armor: 'stomp', chorus: 'glide', clock: 'glide', spider: 'leap', lantern: 'glide' };
+const ENEMY_COL = { moth: '#c9a8ff', hound: '#ff6b6b', puppet: '#e6c27a', shade: '#9a7bff', armor: '#ffb347', chorus: '#ff9ac0', clock: '#f0c44f', spider: '#d98cff', lantern: '#ffb347' };
 const w2sx = (x, cam, z) => (x - cam.fx) * z + BW / 2;
 const w2sy = (y, cam, z) => (y - cam.fy) * z + BH / 2;
 

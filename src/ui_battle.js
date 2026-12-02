@@ -9,8 +9,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 function posIn(el, root) { let x = 0, y = 0, e = el; while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { x, y, w: el.offsetWidth, h: el.offsetHeight }; }
 const KEYN = { s1: 'S1', s2: 'S2', s3: 'S3', def: 'DEF', ego: 'EGO' };
 function coinsHtml(n) { let s = ''; for (let i = 0; i < n; i++) s += '<i></i>'; return s; }
-function kindName(sk) { return sk.kind === 'guard' ? '防御' : sk.kind === 'evade' ? '回避' : sk.kind === 'counter' ? '反撃' : sk.ego ? 'E.G.O' + (sk.aoe === 'all' ? '・敵全体' : sk.aoe ? '・敵' + sk.aoe + '体' : '') : '攻撃'; }
-function skillLine(sk, r) { return `威力${r ? r[0] + '〜' + r[1] : sk.base} コイン+${sk.cp} ×${sk.nC}`; }
+function kindName(sk) { return sk.kind === 'guard' ? '防御' : sk.kind === 'evade' ? '回避' : sk.kind === 'counter' ? '反撃' : (sk.ego ? 'E.G.O' : '攻撃') + (sk.aoe === 'all' ? '・全体' : sk.aoe ? '・' + sk.aoe + '体' : ''); }
+function skillLine(sk, r, cp) { return `威力${r ? r[0] + '〜' + r[1] : sk.base} コイン+${cp != null ? cp : sk.cp} ×${sk.nC}`; }   /* cp: レベル成長込みのコイン威力(cpOf) */
 const TYN = { slash: '斬', pierce: '突', blunt: '打' };
 function rtBadges(u) { return ['slash', 'pierce', 'blunt'].map(t => { const m = (u.rt && u.rt[t]) || 1; return `<i class="rt ${m >= 2 ? 'w' : m < 1 ? 's' : ''}" title="${TYN[t]}撃への耐性 ${rtName(m)}">${TYN[t]}${m >= 2 ? '×2' : m < 1 ? '×½' : '×1'}</i>`; }).join(''); }
 
@@ -179,7 +179,7 @@ class BattleUI {
         if (s.canceled || !s.skill) return; const sc = SIN[s.skill.sin];
         const df = isDefSk(s.skill), pr = this.B.powerRange(e, s.skill);
         const c = document.createElement('button'); c.className = 'chip' + (df ? ' dfn' : ''); c.dataset.e = e.id; c.dataset.s = s.i; c.style.setProperty('--sin', sc.c);
-        c.title = df ? `${s.skill.n} [${kindName(s.skill)}]  ${DEF_RULE[s.skill.kind] || ''}  ${descSkill(s.skill)}` : `${s.skill.n} [${TYN[s.skill.type] || ''}]  ${skillLine(s.skill, pr)}  ${descSkill(s.skill)}`;
+        c.title = df ? `${s.skill.n} [${kindName(s.skill)}]  ${DEF_RULE[s.skill.kind] || ''}  ${descSkill(s.skill)}` : `${s.skill.n} [${TYN[s.skill.type] || ''}]  ${skillLine(s.skill, pr, this.B.cpOf(e, s.skill))}  ${descSkill(s.skill)}`;
         c.innerHTML = `<span class="spd">${s.spd}</span><span><span class="nm">${esc(s.skill.n)}</span><span class="cn">${coinsHtml(s.skill.nC)} <em>${df ? kindName(s.skill) : (TYN[s.skill.type] || '')}</em> ${df && s.skill.kind === 'guard' ? '防壁' + this.B.barrierRange(e, s.skill).join('-') : pr.join('-')}</span></span>`;
         box.appendChild(c);
       });
@@ -262,7 +262,7 @@ class BattleUI {
       const sk = k === 'ego' ? (u.sp >= 0 ? u.ego.aw : u.ego.co) : u.kit[k]; const can = B.canChoose(u, s, k), c = B.slotCost(u, s, k);
       const costTxt = k === 'ego' ? `<span class="cost">${SIN[u.ego.sin].n}-3</span>` : c.sin ? `<span class="cost">${SIN[c.sin].n}-1</span>` : k === s.dealt ? '<span class="cost">配布</span>' : '';
       const dk = isDefSk(sk), rule = dk ? `<div class="rule">${esc(DEF_RULE[sk.kind] || '')}</div>` : '', bar = dk && sk.kind === 'guard' ? ` / バリア ${B.barrierRange(u, sk).join('〜')}` : '';
-      h += `<button class="mopt ${s.key === k ? 'cur' : ''}" data-k="${k}" style="--sin:${k === 'def' ? '#5b8cff' : SIN[sk.sin].c}" ${can ? '' : 'disabled'}><span class="ic">${KEYN[k]}</span><span><b>${esc(sk.n)} ${costTxt}</b><small>${kindName(sk)}・${TYN[sk.type] || ''} / ${skillLine(sk, B.powerRange(u, sk))}${bar}${k === 'ego' ? (u.sp >= 0 ? ' / 覚醒' : ' / 侵蝕') : ''}</small>${descSkillHtml(sk)}${rule}</span></button>`;
+      h += `<button class="mopt ${s.key === k ? 'cur' : ''}" data-k="${k}" style="--sin:${k === 'def' ? '#5b8cff' : SIN[sk.sin].c}" ${can ? '' : 'disabled'}><span class="ic">${KEYN[k]}</span><span><b>${esc(sk.n)} ${costTxt}</b><small>${kindName(sk)}・${TYN[sk.type] || ''} / ${skillLine(sk, B.powerRange(u, sk), B.cpOf(u, sk))}${bar}${k === 'ego' ? (u.sp >= 0 ? ' / 覚醒' : ' / 侵蝕') : ''}</small>${descSkillHtml(sk)}${rule}</span></button>`;
     });
     m.innerHTML = h; const se = $(`.slot[data-u="${u.id}"][data-i="${s.i}"]`), p = posIn(se, this.stage);
     m.style.left = clamp(p.x - 40, 8, 1280 - 272) + 'px'; m.style.top = Math.max(60, p.y - m.offsetHeight - 8) + 'px';

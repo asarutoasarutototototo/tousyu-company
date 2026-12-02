@@ -49,7 +49,7 @@ function gearSet(sid) {
   return best;
 }
 const gearScrap = it => Math.round((it.r * it.r * 20 + lvCap() * it.r * 1.5) * (1 + .4 * it.u));
-const gearUpCost = it => Math.round(lvCost(Math.max(lvCap(), 10)) * (it.u + 1) * it.r * .15 / 10) * 10;
+const gearUpCost = it => Math.round(lvUpCost(Math.max(lvCap(), 10)) * (it.u + 1) * it.r * .15 / 10) * 10;
 function gearRoll(lv, o) {
   const p = Math.min(1, (lv || 1) / 250); let w = [70 - 40 * p, 25 + 10 * p, 5 + 25 * p, 5 * p];
   if (o.boss) { w[2] += 10; w[3] += 3; } if (o.hard) { w[2] += 10; w[3] += 6; }

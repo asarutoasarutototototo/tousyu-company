@@ -735,220 +735,222 @@ IMGMETA.mina = {"stand": {"w": 444, "h": 376}, "f_n": {"w": 444, "h": 376}, "run
      sin  = 罪(pride/wrath/lust/sloth/greed/glut/envy)  ← スキルごとに別の罪にできます
      type = 手法(slash=斬撃 / pierce=突撃 / blunt=打撃) ← スキルごとに別にできます
      base = 威力   cp = コイン威力(+n)   nC = コインの数(2以上)
-   def は防御スキル(base / cp / nC)。
+   def は防御系スキル(base / cp / nC)。回避=コインごとに威力を比べて回避 / 防御=コイン威力ぶんのバリア / 反撃=被弾後に一方攻撃。
+   【2026-11 バランス調整】マッチに勝ちすぎるため、全体的に威力を下げました(威力-1・一部のコイン威力-1)。
+   敵はレベルが上がるほど基礎威力・コイン威力が伸びます(味方も少し伸びる)。数値の目安: ★1=威力3〜5 / ★2=4〜6 / ★3=5〜7(s1〜s3)。
    ※ 人格名・スキル名・パッシブは data.js 側の人格リストにあります。
    ============================================================ */
 const SKILL_TABLE = {
   // 夜更けの少女
-  rei1: { s1: { sin: 'pride', type: 'slash', base: 4, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 3 }, s3: { sin: 'pride', type: 'slash', base: 6, cp: 3, nC: 3 }, def: { base: 3, cp: 3, nC: 1 } },
+  rei1: { s1: { sin: 'pride', type: 'slash', base: 3, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'slash', base: 4, cp: 2, nC: 3 }, s3: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 3 }, def: { base: 3, cp: 3, nC: 2 } },
   // 結晶の剣姫
-  rei2: { s1: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 2 }, s2: { sin: 'pride', type: 'slash', base: 6, cp: 3, nC: 2 }, s3: { sin: 'pride', type: 'slash', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 1 } },
+  rei2: { s1: { sin: 'pride', type: 'slash', base: 4, cp: 2, nC: 2 }, s2: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 2 }, s3: { sin: 'pride', type: 'slash', base: 6, cp: 3, nC: 5 }, def: { base: 4, cp: 2, nC: 2 } },
   // 零時の執行者
-  rei3: { s1: { sin: 'pride', type: 'slash', base: 6, cp: 2, nC: 4 }, s2: { sin: 'pride', type: 'slash', base: 7, cp: 3, nC: 3 }, s3: { sin: 'pride', type: 'slash', base: 8, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
+  rei3: { s1: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 4 }, s2: { sin: 'pride', type: 'slash', base: 6, cp: 2, nC: 3 }, s3: { sin: 'pride', type: 'slash', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
   // 雪原の斥候
-  rei4: { s1: { sin: 'pride', type: 'pierce', base: 4, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'pierce', base: 5, cp: 2, nC: 2 }, s3: { sin: 'pride', type: 'slash', base: 6, cp: 3, nC: 4 }, def: { base: 3, cp: 3, nC: 1 } },
+  rei4: { s1: { sin: 'pride', type: 'pierce', base: 3, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'pierce', base: 4, cp: 2, nC: 2 }, s3: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 4 }, def: { base: 3, cp: 3, nC: 2 } },
   // 結晶の守人
-  rei5: { s1: { sin: 'pride', type: 'blunt', base: 5, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'blunt', base: 6, cp: 3, nC: 2 }, s3: { sin: 'pride', type: 'slash', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 1 } },
+  rei5: { s1: { sin: 'pride', type: 'blunt', base: 4, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'blunt', base: 5, cp: 2, nC: 2 }, s3: { sin: 'pride', type: 'slash', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
   // 氷河の裁定者
-  rei6: { s1: { sin: 'pride', type: 'slash', base: 6, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'slash', base: 7, cp: 3, nC: 4 }, s3: { sin: 'pride', type: 'slash', base: 8, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
+  rei6: { s1: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'slash', base: 6, cp: 2, nC: 4 }, s3: { sin: 'pride', type: 'slash', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
   // 霜夜の見習い
-  rei7: { s1: { sin: 'pride', type: 'slash', base: 4, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 3 }, s3: { sin: 'pride', type: 'slash', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 1 } },
+  rei7: { s1: { sin: 'pride', type: 'slash', base: 3, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'slash', base: 4, cp: 2, nC: 3 }, s3: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 3 }, def: { base: 3, cp: 2, nC: 2 } },
   // 蒼穹の舞姫
-  rei8: { s1: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 2 }, s2: { sin: 'pride', type: 'slash', base: 6, cp: 3, nC: 3 }, s3: { sin: 'pride', type: 'slash', base: 7, cp: 3, nC: 4 }, def: { base: 4, cp: 3, nC: 1 } },
+  rei8: { s1: { sin: 'pride', type: 'slash', base: 4, cp: 2, nC: 2 }, s2: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 3 }, s3: { sin: 'pride', type: 'slash', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 3, nC: 2 } },
   // 永凍の女帝
-  rei9: { s1: { sin: 'pride', type: 'blunt', base: 6, cp: 2, nC: 4 }, s2: { sin: 'pride', type: 'blunt', base: 7, cp: 3, nC: 4 }, s3: { sin: 'pride', type: 'slash', base: 8, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 2 } },
+  rei9: { s1: { sin: 'pride', type: 'blunt', base: 5, cp: 2, nC: 4 }, s2: { sin: 'pride', type: 'blunt', base: 6, cp: 2, nC: 4 }, s3: { sin: 'pride', type: 'slash', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 2 } },
   // 凍夜の灯り番
-  rei10: { s1: { sin: 'pride', type: 'pierce', base: 4, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'pierce', base: 5, cp: 2, nC: 2 }, s3: { sin: 'pride', type: 'slash', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 1 } },
+  rei10: { s1: { sin: 'pride', type: 'pierce', base: 3, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'pierce', base: 4, cp: 2, nC: 2 }, s3: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 4 }, def: { base: 3, cp: 2, nC: 2 } },
   // 蒼氷の司祭
-  rei11: { s1: { sin: 'pride', type: 'blunt', base: 5, cp: 2, nC: 2 }, s2: { sin: 'pride', type: 'blunt', base: 6, cp: 3, nC: 4 }, s3: { sin: 'pride', type: 'slash', base: 7, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
+  rei11: { s1: { sin: 'pride', type: 'blunt', base: 4, cp: 2, nC: 2 }, s2: { sin: 'pride', type: 'blunt', base: 5, cp: 2, nC: 4 }, s3: { sin: 'pride', type: 'slash', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
   // 終雪の剣聖
-  rei12: { s1: { sin: 'pride', type: 'slash', base: 6, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'slash', base: 7, cp: 3, nC: 3 }, s3: { sin: 'pride', type: 'slash', base: 8, cp: 3, nC: 6 }, def: { base: 5, cp: 3, nC: 1 } },
+  rei12: { s1: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'slash', base: 6, cp: 2, nC: 3 }, s3: { sin: 'pride', type: 'slash', base: 7, cp: 3, nC: 6 }, def: { base: 5, cp: 3, nC: 2 } },
   // 月影の巡礼者
-  rei13: { s1: { sin: 'pride', type: 'pierce', base: 4, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'pierce', base: 5, cp: 2, nC: 2 }, s3: { sin: 'pride', type: 'slash', base: 6, cp: 3, nC: 4 }, def: { base: 3, cp: 3, nC: 1 } },
+  rei13: { s1: { sin: 'pride', type: 'pierce', base: 3, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'pierce', base: 4, cp: 2, nC: 2 }, s3: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 4 }, def: { base: 3, cp: 3, nC: 2 } },
   // 硝子の騎士
-  rei14: { s1: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'slash', base: 6, cp: 3, nC: 2 }, s3: { sin: 'pride', type: 'slash', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 1 } },
+  rei14: { s1: { sin: 'pride', type: 'slash', base: 4, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'slash', base: 5, cp: 2, nC: 2 }, s3: { sin: 'pride', type: 'slash', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
   // 時の氷像
-  rei15: { s1: { sin: 'pride', type: 'pierce', base: 6, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'pierce', base: 7, cp: 3, nC: 3 }, s3: { sin: 'pride', type: 'slash', base: 8, cp: 3, nC: 6 }, def: { base: 5, cp: 2, nC: 2 } },
+  rei15: { s1: { sin: 'pride', type: 'pierce', base: 5, cp: 2, nC: 3 }, s2: { sin: 'pride', type: 'pierce', base: 6, cp: 2, nC: 3 }, s3: { sin: 'pride', type: 'slash', base: 7, cp: 3, nC: 6 }, def: { base: 5, cp: 2, nC: 2 } },
   // 血桜の鎌使い
-  kuro1: { s1: { sin: 'wrath', type: 'slash', base: 4, cp: 2, nC: 3 }, s2: { sin: 'wrath', type: 'slash', base: 5, cp: 2, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 1 } },
+  kuro1: { s1: { sin: 'wrath', type: 'slash', base: 3, cp: 2, nC: 3 }, s2: { sin: 'wrath', type: 'slash', base: 4, cp: 2, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 5, cp: 2, nC: 3 }, def: { base: 3, cp: 2, nC: 2 } },
   // 緋刃の亡霊
-  kuro2: { s1: { sin: 'wrath', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'wrath', type: 'slash', base: 6, cp: 3, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 7, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
+  kuro2: { s1: { sin: 'wrath', type: 'slash', base: 4, cp: 2, nC: 3 }, s2: { sin: 'wrath', type: 'slash', base: 5, cp: 2, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
   // 朧月の葬送者
-  kuro3: { s1: { sin: 'wrath', type: 'slash', base: 6, cp: 2, nC: 3 }, s2: { sin: 'wrath', type: 'slash', base: 7, cp: 3, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 8, cp: 3, nC: 6 }, def: { base: 5, cp: 3, nC: 1 } },
+  kuro3: { s1: { sin: 'wrath', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'wrath', type: 'slash', base: 6, cp: 2, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 7, cp: 3, nC: 6 }, def: { base: 5, cp: 3, nC: 2 } },
   // 月下の傀儡師
-  kuro4: { s1: { sin: 'wrath', type: 'pierce', base: 4, cp: 2, nC: 2 }, s2: { sin: 'wrath', type: 'pierce', base: 5, cp: 2, nC: 2 }, s3: { sin: 'wrath', type: 'pierce', base: 6, cp: 3, nC: 5 }, def: { base: 3, cp: 3, nC: 1 } },
+  kuro4: { s1: { sin: 'wrath', type: 'pierce', base: 3, cp: 2, nC: 2 }, s2: { sin: 'wrath', type: 'pierce', base: 4, cp: 2, nC: 2 }, s3: { sin: 'wrath', type: 'pierce', base: 5, cp: 2, nC: 5 }, def: { base: 3, cp: 3, nC: 2 } },
   // 鎮魂の巫女
-  kuro5: { s1: { sin: 'wrath', type: 'blunt', base: 5, cp: 2, nC: 3 }, s2: { sin: 'wrath', type: 'blunt', base: 6, cp: 3, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 7, cp: 3, nC: 3 }, def: { base: 5, cp: 2, nC: 1 } },
+  kuro5: { s1: { sin: 'wrath', type: 'blunt', base: 4, cp: 2, nC: 3 }, s2: { sin: 'wrath', type: 'blunt', base: 5, cp: 2, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
   // 紅き満月
-  kuro6: { s1: { sin: 'wrath', type: 'slash', base: 6, cp: 2, nC: 4 }, s2: { sin: 'wrath', type: 'slash', base: 7, cp: 3, nC: 4 }, s3: { sin: 'wrath', type: 'pierce', base: 8, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 2 } },
+  kuro6: { s1: { sin: 'wrath', type: 'slash', base: 5, cp: 2, nC: 4 }, s2: { sin: 'wrath', type: 'slash', base: 6, cp: 2, nC: 4 }, s3: { sin: 'wrath', type: 'pierce', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 2 } },
   // 血桜の学徒
-  kuro7: { s1: { sin: 'wrath', type: 'slash', base: 4, cp: 2, nC: 2 }, s2: { sin: 'wrath', type: 'slash', base: 5, cp: 2, nC: 2 }, s3: { sin: 'wrath', type: 'pierce', base: 6, cp: 3, nC: 5 }, def: { base: 3, cp: 3, nC: 1 } },
+  kuro7: { s1: { sin: 'wrath', type: 'slash', base: 3, cp: 2, nC: 2 }, s2: { sin: 'wrath', type: 'slash', base: 4, cp: 2, nC: 2 }, s3: { sin: 'wrath', type: 'pierce', base: 5, cp: 2, nC: 5 }, def: { base: 3, cp: 3, nC: 2 } },
   // 墓守の鎌
-  kuro8: { s1: { sin: 'wrath', type: 'blunt', base: 5, cp: 2, nC: 3 }, s2: { sin: 'wrath', type: 'blunt', base: 6, cp: 3, nC: 2 }, s3: { sin: 'wrath', type: 'pierce', base: 7, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
+  kuro8: { s1: { sin: 'wrath', type: 'blunt', base: 4, cp: 2, nC: 3 }, s2: { sin: 'wrath', type: 'blunt', base: 5, cp: 2, nC: 2 }, s3: { sin: 'wrath', type: 'pierce', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
   // 紅月の死神
-  kuro9: { s1: { sin: 'wrath', type: 'slash', base: 6, cp: 2, nC: 4 }, s2: { sin: 'wrath', type: 'slash', base: 7, cp: 3, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 8, cp: 3, nC: 5 }, def: { base: 6, cp: 2, nC: 1 } },
+  kuro9: { s1: { sin: 'wrath', type: 'slash', base: 5, cp: 2, nC: 4 }, s2: { sin: 'wrath', type: 'slash', base: 6, cp: 2, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
   // 桜守の少女
-  kuro10: { s1: { sin: 'wrath', type: 'pierce', base: 4, cp: 2, nC: 3 }, s2: { sin: 'wrath', type: 'pierce', base: 5, cp: 2, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 6, cp: 3, nC: 3 }, def: { base: 3, cp: 3, nC: 1 } },
+  kuro10: { s1: { sin: 'wrath', type: 'pierce', base: 3, cp: 2, nC: 3 }, s2: { sin: 'wrath', type: 'pierce', base: 4, cp: 2, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 5, cp: 2, nC: 3 }, def: { base: 3, cp: 3, nC: 2 } },
   // 血の説教師
-  kuro11: { s1: { sin: 'wrath', type: 'blunt', base: 5, cp: 2, nC: 2 }, s2: { sin: 'wrath', type: 'blunt', base: 6, cp: 3, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 1 } },
+  kuro11: { s1: { sin: 'wrath', type: 'blunt', base: 4, cp: 2, nC: 2 }, s2: { sin: 'wrath', type: 'blunt', base: 5, cp: 2, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
   // 朱殷の巫女
-  kuro12: { s1: { sin: 'wrath', type: 'slash', base: 6, cp: 2, nC: 4 }, s2: { sin: 'wrath', type: 'slash', base: 7, cp: 3, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 8, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
+  kuro12: { s1: { sin: 'wrath', type: 'slash', base: 5, cp: 2, nC: 4 }, s2: { sin: 'wrath', type: 'slash', base: 6, cp: 2, nC: 3 }, s3: { sin: 'wrath', type: 'pierce', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
   // 血染めの人形師
-  kuro13: { s1: { sin: 'wrath', type: 'pierce', base: 4, cp: 2, nC: 2 }, s2: { sin: 'wrath', type: 'pierce', base: 5, cp: 2, nC: 2 }, s3: { sin: 'wrath', type: 'pierce', base: 6, cp: 3, nC: 5 }, def: { base: 3, cp: 3, nC: 1 } },
+  kuro13: { s1: { sin: 'wrath', type: 'pierce', base: 3, cp: 2, nC: 2 }, s2: { sin: 'wrath', type: 'pierce', base: 4, cp: 2, nC: 2 }, s3: { sin: 'wrath', type: 'pierce', base: 5, cp: 2, nC: 5 }, def: { base: 3, cp: 3, nC: 2 } },
   // 紅の伶人
-  kuro14: { s1: { sin: 'wrath', type: 'slash', base: 5, cp: 2, nC: 2 }, s2: { sin: 'wrath', type: 'slash', base: 6, cp: 3, nC: 4 }, s3: { sin: 'wrath', type: 'pierce', base: 7, cp: 3, nC: 3 }, def: { base: 5, cp: 2, nC: 1 } },
+  kuro14: { s1: { sin: 'wrath', type: 'slash', base: 4, cp: 2, nC: 2 }, s2: { sin: 'wrath', type: 'slash', base: 5, cp: 2, nC: 4 }, s3: { sin: 'wrath', type: 'pierce', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
   // 血月の姫
-  kuro15: { s1: { sin: 'wrath', type: 'slash', base: 6, cp: 2, nC: 3 }, s2: { sin: 'wrath', type: 'slash', base: 7, cp: 3, nC: 4 }, s3: { sin: 'wrath', type: 'pierce', base: 8, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
+  kuro15: { s1: { sin: 'wrath', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'wrath', type: 'slash', base: 6, cp: 2, nC: 4 }, s3: { sin: 'wrath', type: 'pierce', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
   // ハートの射手
-  ren1: { s1: { sin: 'lust', type: 'pierce', base: 4, cp: 2, nC: 2 }, s2: { sin: 'lust', type: 'pierce', base: 5, cp: 2, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 1 } },
+  ren1: { s1: { sin: 'lust', type: 'pierce', base: 3, cp: 2, nC: 2 }, s2: { sin: 'lust', type: 'pierce', base: 4, cp: 2, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 5, cp: 2, nC: 4 }, def: { base: 3, cp: 2, nC: 2 } },
   // リボンの魔女
-  ren2: { s1: { sin: 'lust', type: 'pierce', base: 5, cp: 2, nC: 2 }, s2: { sin: 'lust', type: 'pierce', base: 6, cp: 3, nC: 4 }, s3: { sin: 'lust', type: 'slash', base: 7, cp: 3, nC: 3 }, def: { base: 4, cp: 3, nC: 1 } },
+  ren2: { s1: { sin: 'lust', type: 'pierce', base: 4, cp: 2, nC: 2 }, s2: { sin: 'lust', type: 'pierce', base: 5, cp: 2, nC: 4 }, s3: { sin: 'lust', type: 'slash', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 3, nC: 2 } },
   // 愛に飢えた者
-  ren3: { s1: { sin: 'lust', type: 'pierce', base: 6, cp: 2, nC: 3 }, s2: { sin: 'lust', type: 'pierce', base: 7, cp: 3, nC: 4 }, s3: { sin: 'lust', type: 'slash', base: 8, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
+  ren3: { s1: { sin: 'lust', type: 'pierce', base: 5, cp: 2, nC: 3 }, s2: { sin: 'lust', type: 'pierce', base: 6, cp: 2, nC: 4 }, s3: { sin: 'lust', type: 'slash', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
   // 薔薇の囚人
-  ren4: { s1: { sin: 'lust', type: 'slash', base: 4, cp: 2, nC: 2 }, s2: { sin: 'lust', type: 'slash', base: 5, cp: 2, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 1 } },
+  ren4: { s1: { sin: 'lust', type: 'slash', base: 3, cp: 2, nC: 2 }, s2: { sin: 'lust', type: 'slash', base: 4, cp: 2, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 5, cp: 2, nC: 4 }, def: { base: 3, cp: 2, nC: 2 } },
   // 祈りの恋人
-  ren5: { s1: { sin: 'lust', type: 'blunt', base: 5, cp: 2, nC: 2 }, s2: { sin: 'lust', type: 'blunt', base: 6, cp: 3, nC: 2 }, s3: { sin: 'lust', type: 'slash', base: 7, cp: 3, nC: 5 }, def: { base: 4, cp: 2, nC: 2 } },
+  ren5: { s1: { sin: 'lust', type: 'blunt', base: 4, cp: 2, nC: 2 }, s2: { sin: 'lust', type: 'blunt', base: 5, cp: 2, nC: 2 }, s3: { sin: 'lust', type: 'slash', base: 6, cp: 3, nC: 5 }, def: { base: 4, cp: 2, nC: 2 } },
   // ハートの女王
-  ren6: { s1: { sin: 'lust', type: 'slash', base: 6, cp: 2, nC: 4 }, s2: { sin: 'lust', type: 'slash', base: 7, cp: 3, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 8, cp: 3, nC: 5 }, def: { base: 5, cp: 3, nC: 1 } },
+  ren6: { s1: { sin: 'lust', type: 'slash', base: 5, cp: 2, nC: 4 }, s2: { sin: 'lust', type: 'slash', base: 6, cp: 2, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 3, nC: 2 } },
   // 薔薇の射手
-  ren7: { s1: { sin: 'lust', type: 'pierce', base: 4, cp: 2, nC: 3 }, s2: { sin: 'lust', type: 'pierce', base: 5, cp: 2, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 6, cp: 3, nC: 3 }, def: { base: 3, cp: 3, nC: 1 } },
+  ren7: { s1: { sin: 'lust', type: 'pierce', base: 3, cp: 2, nC: 3 }, s2: { sin: 'lust', type: 'pierce', base: 4, cp: 2, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 5, cp: 2, nC: 3 }, def: { base: 3, cp: 3, nC: 2 } },
   // 甘い毒の令嬢
-  ren8: { s1: { sin: 'lust', type: 'pierce', base: 5, cp: 2, nC: 3 }, s2: { sin: 'lust', type: 'pierce', base: 6, cp: 3, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 7, cp: 3, nC: 3 }, def: { base: 5, cp: 2, nC: 1 } },
+  ren8: { s1: { sin: 'lust', type: 'pierce', base: 4, cp: 2, nC: 3 }, s2: { sin: 'lust', type: 'pierce', base: 5, cp: 2, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
   // 愛欲の絶頂
-  ren9: { s1: { sin: 'lust', type: 'slash', base: 6, cp: 2, nC: 3 }, s2: { sin: 'lust', type: 'slash', base: 7, cp: 3, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 8, cp: 3, nC: 6 }, def: { base: 5, cp: 2, nC: 2 } },
+  ren9: { s1: { sin: 'lust', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'lust', type: 'slash', base: 6, cp: 2, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 7, cp: 3, nC: 6 }, def: { base: 5, cp: 2, nC: 2 } },
   // 夜会の見習い
-  ren10: { s1: { sin: 'lust', type: 'pierce', base: 4, cp: 2, nC: 3 }, s2: { sin: 'lust', type: 'pierce', base: 5, cp: 2, nC: 2 }, s3: { sin: 'lust', type: 'slash', base: 6, cp: 3, nC: 4 }, def: { base: 3, cp: 3, nC: 1 } },
+  ren10: { s1: { sin: 'lust', type: 'pierce', base: 3, cp: 2, nC: 3 }, s2: { sin: 'lust', type: 'pierce', base: 4, cp: 2, nC: 2 }, s3: { sin: 'lust', type: 'slash', base: 5, cp: 2, nC: 4 }, def: { base: 3, cp: 3, nC: 2 } },
   // 蜜蝋の貴婦人
-  ren11: { s1: { sin: 'lust', type: 'blunt', base: 5, cp: 2, nC: 2 }, s2: { sin: 'lust', type: 'blunt', base: 6, cp: 3, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 1 } },
+  ren11: { s1: { sin: 'lust', type: 'blunt', base: 4, cp: 2, nC: 2 }, s2: { sin: 'lust', type: 'blunt', base: 5, cp: 2, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
   // 恋獄の主
-  ren12: { s1: { sin: 'lust', type: 'slash', base: 6, cp: 2, nC: 4 }, s2: { sin: 'lust', type: 'slash', base: 7, cp: 3, nC: 4 }, s3: { sin: 'lust', type: 'slash', base: 8, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 2 } },
+  ren12: { s1: { sin: 'lust', type: 'slash', base: 5, cp: 2, nC: 4 }, s2: { sin: 'lust', type: 'slash', base: 6, cp: 2, nC: 4 }, s3: { sin: 'lust', type: 'slash', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 2 } },
   // 夜の花屋
-  ren13: { s1: { sin: 'lust', type: 'pierce', base: 4, cp: 2, nC: 3 }, s2: { sin: 'lust', type: 'pierce', base: 5, cp: 2, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 1 } },
+  ren13: { s1: { sin: 'lust', type: 'pierce', base: 3, cp: 2, nC: 3 }, s2: { sin: 'lust', type: 'pierce', base: 4, cp: 2, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 5, cp: 2, nC: 3 }, def: { base: 3, cp: 2, nC: 2 } },
   // 薔薇十字の射手
-  ren14: { s1: { sin: 'lust', type: 'pierce', base: 5, cp: 2, nC: 3 }, s2: { sin: 'lust', type: 'pierce', base: 6, cp: 3, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 7, cp: 3, nC: 3 }, def: { base: 4, cp: 3, nC: 1 } },
+  ren14: { s1: { sin: 'lust', type: 'pierce', base: 4, cp: 2, nC: 3 }, s2: { sin: 'lust', type: 'pierce', base: 5, cp: 2, nC: 3 }, s3: { sin: 'lust', type: 'slash', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 3, nC: 2 } },
   // 愛執の魔女
-  ren15: { s1: { sin: 'lust', type: 'slash', base: 6, cp: 2, nC: 4 }, s2: { sin: 'lust', type: 'slash', base: 7, cp: 3, nC: 4 }, s3: { sin: 'lust', type: 'slash', base: 8, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 2 } },
+  ren15: { s1: { sin: 'lust', type: 'slash', base: 5, cp: 2, nC: 4 }, s2: { sin: 'lust', type: 'slash', base: 6, cp: 2, nC: 4 }, s3: { sin: 'lust', type: 'slash', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 2 } },
   // 大剣の少女
-  aka1: { s1: { sin: 'sloth', type: 'slash', base: 4, cp: 2, nC: 2 }, s2: { sin: 'sloth', type: 'slash', base: 5, cp: 2, nC: 4 }, s3: { sin: 'sloth', type: 'blunt', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 1 } },
+  aka1: { s1: { sin: 'sloth', type: 'slash', base: 3, cp: 2, nC: 2 }, s2: { sin: 'sloth', type: 'slash', base: 4, cp: 2, nC: 4 }, s3: { sin: 'sloth', type: 'blunt', base: 5, cp: 2, nC: 3 }, def: { base: 3, cp: 2, nC: 2 } },
   // 金色の剣士
-  aka2: { s1: { sin: 'sloth', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'slash', base: 6, cp: 3, nC: 2 }, s3: { sin: 'sloth', type: 'blunt', base: 7, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
+  aka2: { s1: { sin: 'sloth', type: 'slash', base: 4, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'slash', base: 5, cp: 2, nC: 2 }, s3: { sin: 'sloth', type: 'blunt', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
   // 暁を呼ぶ者
-  aka3: { s1: { sin: 'sloth', type: 'slash', base: 6, cp: 2, nC: 4 }, s2: { sin: 'sloth', type: 'slash', base: 7, cp: 3, nC: 3 }, s3: { sin: 'sloth', type: 'blunt', base: 8, cp: 3, nC: 5 }, def: { base: 5, cp: 3, nC: 1 } },
+  aka3: { s1: { sin: 'sloth', type: 'slash', base: 5, cp: 2, nC: 4 }, s2: { sin: 'sloth', type: 'slash', base: 6, cp: 2, nC: 3 }, s3: { sin: 'sloth', type: 'blunt', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 3, nC: 2 } },
   // 眠りの番人
-  aka4: { s1: { sin: 'sloth', type: 'blunt', base: 4, cp: 2, nC: 2 }, s2: { sin: 'sloth', type: 'blunt', base: 5, cp: 2, nC: 2 }, s3: { sin: 'sloth', type: 'blunt', base: 6, cp: 3, nC: 5 }, def: { base: 4, cp: 2, nC: 1 } },
+  aka4: { s1: { sin: 'sloth', type: 'blunt', base: 3, cp: 2, nC: 2 }, s2: { sin: 'sloth', type: 'blunt', base: 4, cp: 2, nC: 2 }, s3: { sin: 'sloth', type: 'blunt', base: 5, cp: 2, nC: 5 }, def: { base: 3, cp: 2, nC: 2 } },
   // 黄金の騎士
-  aka5: { s1: { sin: 'sloth', type: 'pierce', base: 5, cp: 2, nC: 2 }, s2: { sin: 'sloth', type: 'pierce', base: 6, cp: 3, nC: 3 }, s3: { sin: 'sloth', type: 'blunt', base: 7, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
+  aka5: { s1: { sin: 'sloth', type: 'pierce', base: 4, cp: 2, nC: 2 }, s2: { sin: 'sloth', type: 'pierce', base: 5, cp: 2, nC: 3 }, s3: { sin: 'sloth', type: 'blunt', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
   // 暁の裁定
-  aka6: { s1: { sin: 'sloth', type: 'slash', base: 6, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'slash', base: 7, cp: 3, nC: 4 }, s3: { sin: 'sloth', type: 'blunt', base: 8, cp: 3, nC: 5 }, def: { base: 5, cp: 3, nC: 1 } },
+  aka6: { s1: { sin: 'sloth', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'slash', base: 6, cp: 2, nC: 4 }, s3: { sin: 'sloth', type: 'blunt', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 3, nC: 2 } },
   // 暁の寝坊助
-  aka7: { s1: { sin: 'sloth', type: 'blunt', base: 4, cp: 2, nC: 2 }, s2: { sin: 'sloth', type: 'blunt', base: 5, cp: 2, nC: 3 }, s3: { sin: 'sloth', type: 'blunt', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 1 } },
+  aka7: { s1: { sin: 'sloth', type: 'blunt', base: 3, cp: 2, nC: 2 }, s2: { sin: 'sloth', type: 'blunt', base: 4, cp: 2, nC: 3 }, s3: { sin: 'sloth', type: 'blunt', base: 5, cp: 2, nC: 4 }, def: { base: 3, cp: 2, nC: 2 } },
   // 朝焼けの大剣
-  aka8: { s1: { sin: 'sloth', type: 'slash', base: 5, cp: 2, nC: 2 }, s2: { sin: 'sloth', type: 'slash', base: 6, cp: 3, nC: 3 }, s3: { sin: 'sloth', type: 'blunt', base: 7, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
+  aka8: { s1: { sin: 'sloth', type: 'slash', base: 4, cp: 2, nC: 2 }, s2: { sin: 'sloth', type: 'slash', base: 5, cp: 2, nC: 3 }, s3: { sin: 'sloth', type: 'blunt', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
   // 白日の聖剣
-  aka9: { s1: { sin: 'sloth', type: 'slash', base: 6, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'slash', base: 7, cp: 3, nC: 5 }, s3: { sin: 'sloth', type: 'blunt', base: 8, cp: 3, nC: 4 }, def: { base: 5, cp: 3, nC: 1 } },
+  aka9: { s1: { sin: 'sloth', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'slash', base: 6, cp: 2, nC: 5 }, s3: { sin: 'sloth', type: 'blunt', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 3, nC: 2 } },
   // 朝寝の剣士
-  aka10: { s1: { sin: 'sloth', type: 'slash', base: 4, cp: 2, nC: 2 }, s2: { sin: 'sloth', type: 'slash', base: 5, cp: 2, nC: 2 }, s3: { sin: 'sloth', type: 'blunt', base: 6, cp: 3, nC: 5 }, def: { base: 4, cp: 2, nC: 1 } },
+  aka10: { s1: { sin: 'sloth', type: 'slash', base: 3, cp: 2, nC: 2 }, s2: { sin: 'sloth', type: 'slash', base: 4, cp: 2, nC: 2 }, s3: { sin: 'sloth', type: 'blunt', base: 5, cp: 2, nC: 5 }, def: { base: 3, cp: 2, nC: 2 } },
   // 茜空の守護者
-  aka11: { s1: { sin: 'sloth', type: 'blunt', base: 5, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'blunt', base: 6, cp: 3, nC: 2 }, s3: { sin: 'sloth', type: 'blunt', base: 7, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
+  aka11: { s1: { sin: 'sloth', type: 'blunt', base: 4, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'blunt', base: 5, cp: 2, nC: 2 }, s3: { sin: 'sloth', type: 'blunt', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
   // 天道の担い手
-  aka12: { s1: { sin: 'sloth', type: 'slash', base: 6, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'slash', base: 7, cp: 3, nC: 4 }, s3: { sin: 'sloth', type: 'blunt', base: 8, cp: 3, nC: 5 }, def: { base: 5, cp: 3, nC: 1 } },
+  aka12: { s1: { sin: 'sloth', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'slash', base: 6, cp: 2, nC: 4 }, s3: { sin: 'sloth', type: 'blunt', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 3, nC: 2 } },
   // 日向の居眠り
-  aka13: { s1: { sin: 'sloth', type: 'blunt', base: 4, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'blunt', base: 5, cp: 2, nC: 2 }, s3: { sin: 'sloth', type: 'blunt', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 1 } },
+  aka13: { s1: { sin: 'sloth', type: 'blunt', base: 3, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'blunt', base: 4, cp: 2, nC: 2 }, s3: { sin: 'sloth', type: 'blunt', base: 5, cp: 2, nC: 4 }, def: { base: 3, cp: 2, nC: 2 } },
   // 夕凪の騎士
-  aka14: { s1: { sin: 'sloth', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'slash', base: 6, cp: 3, nC: 3 }, s3: { sin: 'sloth', type: 'blunt', base: 7, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
+  aka14: { s1: { sin: 'sloth', type: 'slash', base: 4, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'slash', base: 5, cp: 2, nC: 3 }, s3: { sin: 'sloth', type: 'blunt', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
   // 暁天の大剣
-  aka15: { s1: { sin: 'sloth', type: 'slash', base: 6, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'slash', base: 7, cp: 3, nC: 4 }, s3: { sin: 'sloth', type: 'blunt', base: 8, cp: 3, nC: 5 }, def: { base: 5, cp: 3, nC: 1 } },
+  aka15: { s1: { sin: 'sloth', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'sloth', type: 'slash', base: 6, cp: 2, nC: 4 }, s3: { sin: 'sloth', type: 'blunt', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 3, nC: 2 } },
   // 金の外套
-  rai1: { s1: { sin: 'greed', type: 'pierce', base: 4, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'blunt', base: 5, cp: 2, nC: 3 }, s3: { sin: 'greed', type: 'blunt', base: 6, cp: 3, nC: 3 }, def: { base: 3, cp: 3, nC: 1 } },
+  rai1: { s1: { sin: 'greed', type: 'pierce', base: 3, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'blunt', base: 4, cp: 2, nC: 3 }, s3: { sin: 'greed', type: 'blunt', base: 5, cp: 2, nC: 3 }, def: { base: 3, cp: 3, nC: 2 } },
   // 狂笑の焔
-  rai2: { s1: { sin: 'greed', type: 'pierce', base: 5, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'blunt', base: 6, cp: 3, nC: 3 }, s3: { sin: 'greed', type: 'blunt', base: 7, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
+  rai2: { s1: { sin: 'greed', type: 'pierce', base: 4, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'blunt', base: 5, cp: 2, nC: 3 }, s3: { sin: 'greed', type: 'blunt', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
   // 灼熱の笑み
-  rai3: { s1: { sin: 'greed', type: 'pierce', base: 6, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'blunt', base: 7, cp: 3, nC: 4 }, s3: { sin: 'greed', type: 'blunt', base: 8, cp: 3, nC: 5 }, def: { base: 6, cp: 2, nC: 1 } },
+  rai3: { s1: { sin: 'greed', type: 'pierce', base: 5, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'blunt', base: 6, cp: 2, nC: 4 }, s3: { sin: 'greed', type: 'blunt', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
   // 火花の少女
-  rai4: { s1: { sin: 'greed', type: 'blunt', base: 4, cp: 2, nC: 2 }, s2: { sin: 'greed', type: 'blunt', base: 5, cp: 2, nC: 2 }, s3: { sin: 'greed', type: 'blunt', base: 6, cp: 3, nC: 5 }, def: { base: 3, cp: 3, nC: 1 } },
+  rai4: { s1: { sin: 'greed', type: 'blunt', base: 3, cp: 2, nC: 2 }, s2: { sin: 'greed', type: 'blunt', base: 4, cp: 2, nC: 2 }, s3: { sin: 'greed', type: 'blunt', base: 5, cp: 2, nC: 5 }, def: { base: 3, cp: 3, nC: 2 } },
   // 黄金の道化
-  rai5: { s1: { sin: 'greed', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'slash', base: 6, cp: 3, nC: 3 }, s3: { sin: 'greed', type: 'blunt', base: 7, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
+  rai5: { s1: { sin: 'greed', type: 'slash', base: 4, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'slash', base: 5, cp: 2, nC: 3 }, s3: { sin: 'greed', type: 'blunt', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
   // 業火の指揮者
-  rai6: { s1: { sin: 'greed', type: 'slash', base: 6, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'slash', base: 7, cp: 3, nC: 5 }, s3: { sin: 'greed', type: 'blunt', base: 8, cp: 3, nC: 4 }, def: { base: 6, cp: 2, nC: 1 } },
+  rai6: { s1: { sin: 'greed', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'slash', base: 6, cp: 2, nC: 5 }, s3: { sin: 'greed', type: 'blunt', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 2 } },
   // 導火線の少女
-  rai7: { s1: { sin: 'greed', type: 'blunt', base: 4, cp: 2, nC: 2 }, s2: { sin: 'greed', type: 'blunt', base: 5, cp: 2, nC: 4 }, s3: { sin: 'greed', type: 'blunt', base: 6, cp: 3, nC: 3 }, def: { base: 3, cp: 3, nC: 1 } },
+  rai7: { s1: { sin: 'greed', type: 'blunt', base: 3, cp: 2, nC: 2 }, s2: { sin: 'greed', type: 'blunt', base: 4, cp: 2, nC: 4 }, s3: { sin: 'greed', type: 'blunt', base: 5, cp: 2, nC: 3 }, def: { base: 3, cp: 3, nC: 2 } },
   // 金色の爆弾魔
-  rai8: { s1: { sin: 'greed', type: 'blunt', base: 5, cp: 2, nC: 2 }, s2: { sin: 'greed', type: 'blunt', base: 6, cp: 3, nC: 4 }, s3: { sin: 'greed', type: 'blunt', base: 7, cp: 3, nC: 3 }, def: { base: 5, cp: 2, nC: 1 } },
+  rai8: { s1: { sin: 'greed', type: 'blunt', base: 4, cp: 2, nC: 2 }, s2: { sin: 'greed', type: 'blunt', base: 5, cp: 2, nC: 4 }, s3: { sin: 'greed', type: 'blunt', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
   // 焔の女王
-  rai9: { s1: { sin: 'greed', type: 'slash', base: 6, cp: 2, nC: 4 }, s2: { sin: 'greed', type: 'slash', base: 7, cp: 3, nC: 4 }, s3: { sin: 'greed', type: 'blunt', base: 8, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 2 } },
+  rai9: { s1: { sin: 'greed', type: 'slash', base: 5, cp: 2, nC: 4 }, s2: { sin: 'greed', type: 'slash', base: 6, cp: 2, nC: 4 }, s3: { sin: 'greed', type: 'blunt', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 2 } },
   // 線香花火
-  rai10: { s1: { sin: 'greed', type: 'pierce', base: 4, cp: 2, nC: 2 }, s2: { sin: 'greed', type: 'pierce', base: 5, cp: 2, nC: 4 }, s3: { sin: 'greed', type: 'blunt', base: 6, cp: 3, nC: 3 }, def: { base: 3, cp: 3, nC: 1 } },
+  rai10: { s1: { sin: 'greed', type: 'pierce', base: 3, cp: 2, nC: 2 }, s2: { sin: 'greed', type: 'pierce', base: 4, cp: 2, nC: 4 }, s3: { sin: 'greed', type: 'blunt', base: 5, cp: 2, nC: 3 }, def: { base: 3, cp: 3, nC: 2 } },
   // 黄金の仕掛け人
-  rai11: { s1: { sin: 'greed', type: 'blunt', base: 5, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'blunt', base: 6, cp: 3, nC: 3 }, s3: { sin: 'greed', type: 'blunt', base: 7, cp: 3, nC: 3 }, def: { base: 5, cp: 2, nC: 1 } },
+  rai11: { s1: { sin: 'greed', type: 'blunt', base: 4, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'blunt', base: 5, cp: 2, nC: 3 }, s3: { sin: 'greed', type: 'blunt', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
   // 業火の道化師
-  rai12: { s1: { sin: 'greed', type: 'slash', base: 6, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'slash', base: 7, cp: 3, nC: 4 }, s3: { sin: 'greed', type: 'blunt', base: 8, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
+  rai12: { s1: { sin: 'greed', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'slash', base: 6, cp: 2, nC: 4 }, s3: { sin: 'greed', type: 'blunt', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
   // 雷鳴の見習い
-  rai13: { s1: { sin: 'greed', type: 'pierce', base: 4, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'pierce', base: 5, cp: 2, nC: 2 }, s3: { sin: 'greed', type: 'blunt', base: 6, cp: 3, nC: 4 }, def: { base: 3, cp: 3, nC: 1 } },
+  rai13: { s1: { sin: 'greed', type: 'pierce', base: 3, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'pierce', base: 4, cp: 2, nC: 2 }, s3: { sin: 'greed', type: 'blunt', base: 5, cp: 2, nC: 4 }, def: { base: 3, cp: 3, nC: 2 } },
   // 稲妻の道化
-  rai14: { s1: { sin: 'greed', type: 'blunt', base: 5, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'blunt', base: 6, cp: 3, nC: 2 }, s3: { sin: 'greed', type: 'blunt', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 1 } },
+  rai14: { s1: { sin: 'greed', type: 'blunt', base: 4, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'blunt', base: 5, cp: 2, nC: 2 }, s3: { sin: 'greed', type: 'blunt', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
   // 雷帝の戯れ
-  rai15: { s1: { sin: 'greed', type: 'slash', base: 6, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'slash', base: 7, cp: 3, nC: 4 }, s3: { sin: 'greed', type: 'blunt', base: 8, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
+  rai15: { s1: { sin: 'greed', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'greed', type: 'slash', base: 6, cp: 2, nC: 4 }, s3: { sin: 'greed', type: 'blunt', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
   // バットの男
-  tetsu1: { s1: { sin: 'glut', type: 'blunt', base: 4, cp: 2, nC: 2 }, s2: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 4 }, s3: { sin: 'glut', type: 'pierce', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 1 } },
+  tetsu1: { s1: { sin: 'glut', type: 'blunt', base: 3, cp: 2, nC: 2 }, s2: { sin: 'glut', type: 'blunt', base: 4, cp: 2, nC: 4 }, s3: { sin: 'glut', type: 'pierce', base: 5, cp: 2, nC: 3 }, def: { base: 3, cp: 2, nC: 2 } },
   // 路地裏の用心棒
-  tetsu2: { s1: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 2 }, s2: { sin: 'glut', type: 'blunt', base: 6, cp: 3, nC: 3 }, s3: { sin: 'glut', type: 'pierce', base: 7, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
+  tetsu2: { s1: { sin: 'glut', type: 'blunt', base: 4, cp: 2, nC: 2 }, s2: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 3 }, s3: { sin: 'glut', type: 'pierce', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
   // 沈黙の暴風
-  tetsu3: { s1: { sin: 'glut', type: 'blunt', base: 6, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 7, cp: 3, nC: 4 }, s3: { sin: 'glut', type: 'pierce', base: 8, cp: 3, nC: 5 }, def: { base: 5, cp: 3, nC: 1 } },
+  tetsu3: { s1: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 6, cp: 2, nC: 4 }, s3: { sin: 'glut', type: 'pierce', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 3, nC: 2 } },
   // 夜警の男
-  tetsu4: { s1: { sin: 'glut', type: 'blunt', base: 4, cp: 2, nC: 2 }, s2: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 3 }, s3: { sin: 'glut', type: 'pierce', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 1 } },
+  tetsu4: { s1: { sin: 'glut', type: 'blunt', base: 3, cp: 2, nC: 2 }, s2: { sin: 'glut', type: 'blunt', base: 4, cp: 2, nC: 3 }, s3: { sin: 'glut', type: 'pierce', base: 5, cp: 2, nC: 4 }, def: { base: 3, cp: 2, nC: 2 } },
   // 鉄の門番
-  tetsu5: { s1: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 6, cp: 3, nC: 2 }, s3: { sin: 'glut', type: 'pierce', base: 7, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
+  tetsu5: { s1: { sin: 'glut', type: 'blunt', base: 4, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 2 }, s3: { sin: 'glut', type: 'pierce', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
   // 崩壊の巨人
-  tetsu6: { s1: { sin: 'glut', type: 'blunt', base: 6, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 7, cp: 3, nC: 3 }, s3: { sin: 'glut', type: 'pierce', base: 8, cp: 3, nC: 6 }, def: { base: 5, cp: 3, nC: 1 } },
+  tetsu6: { s1: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 6, cp: 2, nC: 3 }, s3: { sin: 'glut', type: 'pierce', base: 7, cp: 3, nC: 6 }, def: { base: 5, cp: 3, nC: 2 } },
   // 夜勤の守衛
-  tetsu7: { s1: { sin: 'glut', type: 'blunt', base: 4, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 3 }, s3: { sin: 'glut', type: 'pierce', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 1 } },
+  tetsu7: { s1: { sin: 'glut', type: 'blunt', base: 3, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 4, cp: 2, nC: 3 }, s3: { sin: 'glut', type: 'pierce', base: 5, cp: 2, nC: 3 }, def: { base: 3, cp: 2, nC: 2 } },
   // 鋼のバッター
-  tetsu8: { s1: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 6, cp: 3, nC: 3 }, s3: { sin: 'glut', type: 'pierce', base: 7, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
+  tetsu8: { s1: { sin: 'glut', type: 'blunt', base: 4, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 3 }, s3: { sin: 'glut', type: 'pierce', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
   // 鉄屑の王
-  tetsu9: { s1: { sin: 'glut', type: 'blunt', base: 6, cp: 2, nC: 4 }, s2: { sin: 'glut', type: 'blunt', base: 7, cp: 3, nC: 4 }, s3: { sin: 'glut', type: 'pierce', base: 8, cp: 3, nC: 4 }, def: { base: 6, cp: 2, nC: 1 } },
+  tetsu9: { s1: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 4 }, s2: { sin: 'glut', type: 'blunt', base: 6, cp: 2, nC: 4 }, s3: { sin: 'glut', type: 'pierce', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 2 } },
   // バット磨き
-  tetsu10: { s1: { sin: 'glut', type: 'blunt', base: 4, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 2 }, s3: { sin: 'glut', type: 'pierce', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 1 } },
+  tetsu10: { s1: { sin: 'glut', type: 'blunt', base: 3, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 4, cp: 2, nC: 2 }, s3: { sin: 'glut', type: 'pierce', base: 5, cp: 2, nC: 4 }, def: { base: 3, cp: 2, nC: 2 } },
   // 廃材の職人
-  tetsu11: { s1: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 2 }, s2: { sin: 'glut', type: 'blunt', base: 6, cp: 3, nC: 2 }, s3: { sin: 'glut', type: 'pierce', base: 7, cp: 3, nC: 5 }, def: { base: 4, cp: 2, nC: 2 } },
+  tetsu11: { s1: { sin: 'glut', type: 'blunt', base: 4, cp: 2, nC: 2 }, s2: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 2 }, s3: { sin: 'glut', type: 'pierce', base: 6, cp: 3, nC: 5 }, def: { base: 4, cp: 2, nC: 2 } },
   // 終末の四番
-  tetsu12: { s1: { sin: 'glut', type: 'blunt', base: 6, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 7, cp: 3, nC: 3 }, s3: { sin: 'glut', type: 'pierce', base: 8, cp: 3, nC: 6 }, def: { base: 5, cp: 3, nC: 1 } },
+  tetsu12: { s1: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 6, cp: 2, nC: 3 }, s3: { sin: 'glut', type: 'pierce', base: 7, cp: 3, nC: 6 }, def: { base: 5, cp: 3, nC: 2 } },
   // 夜道の用心棒
-  tetsu13: { s1: { sin: 'glut', type: 'blunt', base: 4, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 2 }, s3: { sin: 'glut', type: 'pierce', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 1 } },
+  tetsu13: { s1: { sin: 'glut', type: 'blunt', base: 3, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 4, cp: 2, nC: 2 }, s3: { sin: 'glut', type: 'pierce', base: 5, cp: 2, nC: 4 }, def: { base: 3, cp: 2, nC: 2 } },
   // 錆鉄の戦士
-  tetsu14: { s1: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 2 }, s2: { sin: 'glut', type: 'blunt', base: 6, cp: 3, nC: 2 }, s3: { sin: 'glut', type: 'pierce', base: 7, cp: 3, nC: 5 }, def: { base: 4, cp: 2, nC: 2 } },
+  tetsu14: { s1: { sin: 'glut', type: 'blunt', base: 4, cp: 2, nC: 2 }, s2: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 2 }, s3: { sin: 'glut', type: 'pierce', base: 6, cp: 3, nC: 5 }, def: { base: 4, cp: 2, nC: 2 } },
   // 鉄血の将
-  tetsu15: { s1: { sin: 'glut', type: 'blunt', base: 6, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 7, cp: 3, nC: 5 }, s3: { sin: 'glut', type: 'pierce', base: 8, cp: 3, nC: 4 }, def: { base: 5, cp: 3, nC: 1 } },
+  tetsu15: { s1: { sin: 'glut', type: 'blunt', base: 5, cp: 2, nC: 3 }, s2: { sin: 'glut', type: 'blunt', base: 6, cp: 2, nC: 5 }, s3: { sin: 'glut', type: 'pierce', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 3, nC: 2 } },
   // 外套の剣客
-  nagi1: { s1: { sin: 'envy', type: 'slash', base: 4, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 6, cp: 3, nC: 3 }, def: { base: 3, cp: 3, nC: 1 } },
+  nagi1: { s1: { sin: 'envy', type: 'slash', base: 3, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'slash', base: 4, cp: 2, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 5, cp: 2, nC: 3 }, def: { base: 3, cp: 3, nC: 2 } },
   // 緋の居合
-  nagi2: { s1: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'slash', base: 6, cp: 3, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 7, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
+  nagi2: { s1: { sin: 'envy', type: 'slash', base: 4, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 2 } },
   // 静寂の執行者
-  nagi3: { s1: { sin: 'envy', type: 'slash', base: 6, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'slash', base: 7, cp: 3, nC: 4 }, s3: { sin: 'envy', type: 'pierce', base: 8, cp: 3, nC: 5 }, def: { base: 6, cp: 2, nC: 1 } },
+  nagi3: { s1: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'slash', base: 6, cp: 2, nC: 4 }, s3: { sin: 'envy', type: 'pierce', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
   // 雨の巡回者
-  nagi4: { s1: { sin: 'envy', type: 'pierce', base: 4, cp: 2, nC: 2 }, s2: { sin: 'envy', type: 'pierce', base: 5, cp: 2, nC: 2 }, s3: { sin: 'envy', type: 'pierce', base: 6, cp: 3, nC: 5 }, def: { base: 4, cp: 2, nC: 1 } },
+  nagi4: { s1: { sin: 'envy', type: 'pierce', base: 3, cp: 2, nC: 2 }, s2: { sin: 'envy', type: 'pierce', base: 4, cp: 2, nC: 2 }, s3: { sin: 'envy', type: 'pierce', base: 5, cp: 2, nC: 5 }, def: { base: 3, cp: 2, nC: 2 } },
   // 夜行の剣舞
-  nagi5: { s1: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 2 }, s2: { sin: 'envy', type: 'slash', base: 6, cp: 3, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 7, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
+  nagi5: { s1: { sin: 'envy', type: 'slash', base: 4, cp: 2, nC: 2 }, s2: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
   // 無明の太刀
-  nagi6: { s1: { sin: 'envy', type: 'slash', base: 6, cp: 2, nC: 4 }, s2: { sin: 'envy', type: 'slash', base: 7, cp: 3, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 8, cp: 3, nC: 5 }, def: { base: 5, cp: 3, nC: 1 } },
+  nagi6: { s1: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 4 }, s2: { sin: 'envy', type: 'slash', base: 6, cp: 2, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 3, nC: 2 } },
   // 凪の見習い
-  nagi7: { s1: { sin: 'envy', type: 'pierce', base: 4, cp: 2, nC: 2 }, s2: { sin: 'envy', type: 'pierce', base: 5, cp: 2, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 1 } },
+  nagi7: { s1: { sin: 'envy', type: 'pierce', base: 3, cp: 2, nC: 2 }, s2: { sin: 'envy', type: 'pierce', base: 4, cp: 2, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 5, cp: 2, nC: 4 }, def: { base: 3, cp: 2, nC: 2 } },
   // 外套の暗殺者
-  nagi8: { s1: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 2 }, s2: { sin: 'envy', type: 'slash', base: 6, cp: 3, nC: 2 }, s3: { sin: 'envy', type: 'pierce', base: 7, cp: 3, nC: 5 }, def: { base: 4, cp: 3, nC: 1 } },
+  nagi8: { s1: { sin: 'envy', type: 'slash', base: 4, cp: 2, nC: 2 }, s2: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 2 }, s3: { sin: 'envy', type: 'pierce', base: 6, cp: 3, nC: 5 }, def: { base: 4, cp: 3, nC: 2 } },
   // 嵐の前の凪
-  nagi9: { s1: { sin: 'envy', type: 'slash', base: 6, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'slash', base: 7, cp: 3, nC: 4 }, s3: { sin: 'envy', type: 'pierce', base: 8, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
+  nagi9: { s1: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'slash', base: 6, cp: 2, nC: 4 }, s3: { sin: 'envy', type: 'pierce', base: 7, cp: 3, nC: 5 }, def: { base: 5, cp: 2, nC: 2 } },
   // 凪の弟子
-  nagi10: { s1: { sin: 'envy', type: 'slash', base: 4, cp: 2, nC: 2 }, s2: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 4 }, s3: { sin: 'envy', type: 'pierce', base: 6, cp: 3, nC: 3 }, def: { base: 4, cp: 2, nC: 1 } },
+  nagi10: { s1: { sin: 'envy', type: 'slash', base: 3, cp: 2, nC: 2 }, s2: { sin: 'envy', type: 'slash', base: 4, cp: 2, nC: 4 }, s3: { sin: 'envy', type: 'pierce', base: 5, cp: 2, nC: 3 }, def: { base: 3, cp: 2, nC: 2 } },
   // 緋色の浪人
-  nagi11: { s1: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'slash', base: 6, cp: 3, nC: 2 }, s3: { sin: 'envy', type: 'pierce', base: 7, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
+  nagi11: { s1: { sin: 'envy', type: 'slash', base: 4, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 2 }, s3: { sin: 'envy', type: 'pierce', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
   // 凪ぎ果てる者
-  nagi12: { s1: { sin: 'envy', type: 'pierce', base: 6, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'pierce', base: 7, cp: 3, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 8, cp: 3, nC: 6 }, def: { base: 5, cp: 3, nC: 1 } },
+  nagi12: { s1: { sin: 'envy', type: 'pierce', base: 5, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'pierce', base: 6, cp: 2, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 7, cp: 3, nC: 6 }, def: { base: 5, cp: 3, nC: 2 } },
   // 夜雨の旅人
-  nagi13: { s1: { sin: 'envy', type: 'pierce', base: 4, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'pierce', base: 5, cp: 2, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 6, cp: 3, nC: 3 }, def: { base: 3, cp: 3, nC: 1 } },
+  nagi13: { s1: { sin: 'envy', type: 'pierce', base: 3, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'pierce', base: 4, cp: 2, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 5, cp: 2, nC: 3 }, def: { base: 3, cp: 3, nC: 2 } },
   // 紅椿の剣客
-  nagi14: { s1: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 2 }, s2: { sin: 'envy', type: 'slash', base: 6, cp: 3, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 1 } },
+  nagi14: { s1: { sin: 'envy', type: 'slash', base: 4, cp: 2, nC: 2 }, s2: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 3 }, s3: { sin: 'envy', type: 'pierce', base: 6, cp: 3, nC: 4 }, def: { base: 4, cp: 2, nC: 2 } },
   // 無風の極み
-  nagi15: { s1: { sin: 'envy', type: 'slash', base: 6, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'slash', base: 7, cp: 3, nC: 5 }, s3: { sin: 'envy', type: 'pierce', base: 8, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 2 } },
+  nagi15: { s1: { sin: 'envy', type: 'slash', base: 5, cp: 2, nC: 3 }, s2: { sin: 'envy', type: 'slash', base: 6, cp: 2, nC: 5 }, s3: { sin: 'envy', type: 'pierce', base: 7, cp: 3, nC: 4 }, def: { base: 5, cp: 2, nC: 2 } },
 };
 
 
@@ -1024,12 +1026,15 @@ const DEF_RULE = {
 function mkSk(key, n, sin, type, base, cp, nC, fx, extra) {
   return Object.assign({ key, n, sin, type, base, cp, nC, fx: fx || [], kind: 'atk' }, extra || {});
 }
+/* 多体攻撃の説明(合戦なしで、主対象以外にも威力80%で追撃) */
+function aoeText(sk) { return sk.aoe === 'all' ? '主対象以外の全員にも追撃(威力80%)' : `主対象以外の${Math.max(1, sk.aoe - 1)}体にも追撃(威力80%)`; }
 function descSkill(sk) {
   const parts = [];
   const byCoin = {};
   (sk.fx || []).forEach(f => { const k = f.coin === 'last' ? `最後のコイン` : f.coin === '*' ? '全コイン' : f.coin === undefined ? '' : `コイン${f.coin + 1}`; (byCoin[k] = byCoin[k] || []).push(`${trigText(f.t)}${fxText(f)}`); });
   Object.keys(byCoin).forEach(k => parts.push(`${k ? k + ':' : ''}${byCoin[k].join('、')}`));
   if (sk.exec) parts.push(`対象HP50%未満で与ダメージ+${Math.round(sk.exec * 100)}%`);
+  if (sk.aoe) parts.push(aoeText(sk));
   return parts.join(' / ');
 }
 
@@ -1055,6 +1060,7 @@ function descSkillHtml(sk) {
   rows.sort((a, b) => a.o - b.o);
   const html = rows.map(r => `<div class="dl">${r.k ? `<span class="ct" title="コイン${r.o}">${r.k}</span>` : '<span class="ct none"></span>'}<span class="dt">${r.a.join('<br>')}</span></div>`);
   if (sk.exec) html.push(`<div class="dl"><span class="ct none"></span><span class="dt"><span class="trg use">[追加]</span>対象HP50%未満で与ダメージ <span class="num">+${Math.round(sk.exec * 100)}%</span></span></div>`);
+  if (sk.aoe) html.push(`<div class="dl"><span class="ct none"></span><span class="dt"><span class="trg use">[追加]</span>${aoeText(sk)}</span></div>`);
   return html.length ? `<div class="sdesc">${html.join('')}</div>` : '';
 }
 
@@ -1498,46 +1504,46 @@ function ES(n, sin, type, base, cp, nC, fx, w, extra) { return Object.assign(mkS
 const eSt = (s, p, c, coin, t, to) => ({ k: 'st', s, p, c, coin, t: t || 'hit', to: to || 'tgt' });
 const ENEMIES = {
   moth: { n: '灯喰らいの蛾', art: 'moth', hp: 330, spd: [2, 5], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1.5, pierce: 1, blunt: .75 }, rs: {}, pass: ['e_scale', 'e_swift'],
-    skills: [ES('鱗粉', 'envy', 'pierce', 3, 2, 2, [eSt('sink', 1, 2, 0)], 3), ES('燈火啜り', 'envy', 'slash', 4, 2, 3, [eSt('sink', 2, 2, 1, 'head')], 2), ES('羽ばたき', 'envy', 'blunt', 3, 2, 2, [], 1)] },
+    skills: [ES('鱗粉', 'envy', 'pierce', 4, 2, 2, [eSt('sink', 1, 2, 0)], 3), ES('燈火啜り', 'envy', 'slash', 4, 2, 3, [eSt('sink', 2, 2, 1, 'head')], 2), ES('羽ばたき', 'envy', 'blunt', 4, 2, 2, [], 1), ES('幻惑の舞', 'envy', 'blunt', 4, 3, 2, [], 1, { kind: 'evade' })] },
   hound: { n: '錆び猟犬', art: 'hound', hp: 420, spd: [4, 7], slots: 1, sc: 1.0, thr: [.5], rt: { slash: .75, pierce: 1.5, blunt: 1 }, rs: { wrath: 1.25 }, pass: ['e_pack', 'e_brute'],
-    skills: [ES('噛みつき', 'wrath', 'slash', 3, 2, 3, [eSt('bleed', 1, 2, 0)], 3), ES('飛びかかり', 'wrath', 'blunt', 4, 2, 2, [], 2), ES('引き裂き', 'wrath', 'slash', 4, 3, 3, [eSt('bleed', 2, 2, 2, 'hit')], 1)] },
+    skills: [ES('噛みつき', 'wrath', 'slash', 4, 2, 3, [eSt('bleed', 1, 2, 0)], 3), ES('飛びかかり', 'wrath', 'blunt', 4, 2, 2, [], 2), ES('引き裂き', 'wrath', 'slash', 4, 3, 3, [eSt('bleed', 2, 2, 2, 'hit')], 1), ES('唸り声', 'wrath', 'blunt', 4, 2, 2, [{ k: 'sp', v: -6, to: 'tgt', t: 'use' }], 1), ES('牙を剥く', 'wrath', 'slash', 4, 2, 2, [], 1, { kind: 'counter' })] },
   puppet: { n: '糸切れ人形', art: 'puppet', hp: 400, spd: [2, 6], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1, pierce: .75, blunt: 1.5 }, rs: { sloth: 1.25 }, pass: ['e_drain', 'e_tough'],
-    skills: [ES('糸の鞭', 'sloth', 'slash', 3, 2, 3, [eSt('feeble', 1, 2, 0)], 3), ES('ぎこちない抱擁', 'sloth', 'blunt', 4, 2, 2, [eSt('rupture', 1, 2, 1)], 2), ES('傀儡の舞', 'sloth', 'pierce', 3, 3, 4, [], 1)] },
+    skills: [ES('糸の鞭', 'sloth', 'slash', 4, 2, 3, [eSt('feeble', 1, 2, 0)], 3), ES('ぎこちない抱擁', 'sloth', 'blunt', 4, 2, 2, [eSt('rupture', 1, 2, 1)], 2), ES('傀儡の舞', 'sloth', 'pierce', 4, 3, 4, [], 1), ES('糸を張る', 'sloth', 'blunt', 4, 2, 2, [], 1, { kind: 'guard' })] },
   shade: { n: '影法師', art: 'shade', hp: 300, spd: [3, 7], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1, pierce: 1, blunt: 1.5 }, rs: { pride: 1.5, envy: .5 }, pass: ['e_curse', 'e_swift'],
-    skills: [ES('影の囁き', 'envy', 'pierce', 3, 2, 3, [eSt('sink', 2, 2, 0)], 3), ES('羨望の爪', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 2, 2, 1, 'head')], 2), ES('成り代わり', 'envy', 'pierce', 3, 3, 3, [{ k: 'sp', v: -8, to: 'tgt', t: 'use' }], 1)] },
+    skills: [ES('影の囁き', 'envy', 'pierce', 4, 2, 3, [eSt('sink', 2, 2, 0)], 3), ES('羨望の爪', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 2, 2, 1, 'head')], 2), ES('成り代わり', 'envy', 'pierce', 4, 3, 3, [{ k: 'sp', v: -8, to: 'tgt', t: 'use' }], 1), ES('影に溶ける', 'envy', 'pierce', 4, 3, 2, [], 1, { kind: 'evade' })] },
   armor: { n: '鐘守の鎧', art: 'armor', hp: 700, spd: [1, 4], slots: 1, sc: 1.15, thr: [.6, .3], rt: { slash: .75, pierce: .75, blunt: 1.5 }, rs: { greed: 1.25 }, pass: ['e_guard', 'e_shield'],
-    skills: [ES('鐘突き', 'pride', 'blunt', 5, 2, 2, [eSt('vuln', 1, 2, 0)], 3), ES('錆の薙ぎ', 'pride', 'slash', 4, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 2), ES('門閉じ', 'pride', 'blunt', 6, 3, 3, [], 1)] },
+    skills: [ES('鐘突き', 'pride', 'blunt', 5, 2, 2, [eSt('vuln', 1, 2, 0)], 3), ES('錆の薙ぎ', 'pride', 'slash', 4, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 2), ES('門閉じ', 'pride', 'blunt', 5, 3, 3, [], 1), ES('鎧を固める', 'pride', 'blunt', 5, 2, 2, [], 2, { kind: 'guard' })] },
   ember_hound: { n: '燼の猟犬', art: 'hound', hp: 470, spd: [4, 8], slots: 1, sc: 1.0, thr: [.5], rt: { slash: .75, pierce: 1.5, blunt: 1 }, rs: { wrath: 1.25 }, pass: ['e_ember', 'e_pack'], pal: { a: '#3a1a18', b: '#ff8a3a', glow: '#ffd23a' },
-    skills: [ES('火の粉噛み', 'wrath', 'slash', 3, 2, 3, [eSt('burn', 2, 2, 0)], 3), ES('燼の跳躍', 'wrath', 'blunt', 4, 2, 2, [], 2), ES('焼き裂き', 'wrath', 'slash', 4, 3, 3, [eSt('burn', 2, 2, 2, 'hit'), eSt('bleed', 1, 2, 2)], 1)] },
+    skills: [ES('火の粉噛み', 'wrath', 'slash', 4, 2, 3, [eSt('burn', 2, 2, 0)], 3), ES('燼の跳躍', 'wrath', 'blunt', 4, 2, 2, [], 2), ES('焼き裂き', 'wrath', 'slash', 4, 3, 3, [eSt('burn', 2, 2, 2, 'hit'), eSt('bleed', 1, 2, 2)], 1), ES('火の輪', 'wrath', 'blunt', 4, 2, 2, [eSt('burn', 1, 2, 1, 'hit')], 1, { aoe: 2 })] },
   silk_puppet: { n: '絹の人形', art: 'puppet', hp: 440, spd: [2, 6], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1.5, pierce: .75, blunt: 1 }, rs: { lust: 1.25 }, pass: ['e_drain', 'e_focus'], pal: { a: '#4a3a6b', b: '#f0d8ff', glow: '#c08aff' },
-    skills: [ES('絹糸の罠', 'sloth', 'pierce', 3, 2, 3, [eSt('tremor', 2, 2, 0)], 3), ES('絡め取り', 'sloth', 'blunt', 4, 2, 2, [eSt('feeble', 2, 2, 1)], 2), ES('糸繰りの宴', 'sloth', 'slash', 4, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 1)] },
+    skills: [ES('絹糸の罠', 'sloth', 'pierce', 4, 2, 3, [eSt('tremor', 2, 2, 0)], 3), ES('絡め取り', 'sloth', 'blunt', 4, 2, 2, [eSt('feeble', 2, 2, 1)], 2), ES('糸繰りの宴', 'sloth', 'slash', 4, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 1), ES('絹の結界', 'sloth', 'blunt', 4, 2, 2, [], 1, { kind: 'guard' })] },
   glass_shade: { n: '硝子の影', art: 'shade', hp: 360, spd: [3, 8], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1.5, pierce: .75, blunt: 1 }, rs: { glut: 1.5, envy: .5 }, pass: ['e_thorn', 'e_swift'], pal: { a: '#0e2a3a', b: '#6ae0ff', glow: '#b8f4ff' },
-    skills: [ES('映し身', 'envy', 'pierce', 3, 2, 3, [eSt('sink', 2, 2, 0)], 3), ES('砕けた囁き', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 2, 2, 1, 'head')], 2), ES('反射の爪', 'envy', 'pierce', 3, 3, 3, [{ k: 'sp', v: -8, to: 'tgt', t: 'use' }], 1)] },
+    skills: [ES('映し身', 'envy', 'pierce', 4, 2, 3, [eSt('sink', 2, 2, 0)], 3), ES('砕けた囁き', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 2, 2, 1, 'head')], 2), ES('反射の爪', 'envy', 'pierce', 4, 3, 3, [{ k: 'sp', v: -8, to: 'tgt', t: 'use' }], 1), ES('鏡の反射', 'envy', 'slash', 4, 2, 2, [], 2, { kind: 'counter' })] },
   bell_knight: { n: '鐘守の騎士', art: 'armor', hp: 780, spd: [1, 5], slots: 1, sc: 1.15, thr: [.6, .3], rt: { slash: .75, pierce: .75, blunt: 1.5 }, rs: { lust: 1.25 }, pass: ['e_guard', 'e_focus'], pal: { a: '#2c3a4a', b: '#9ac4e8', glow: '#cfe8ff' },
-    skills: [ES('蒼鐘の一打', 'pride', 'blunt', 5, 2, 2, [eSt('vuln', 2, 2, 0)], 3), ES('騎士の薙ぎ', 'pride', 'slash', 4, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 2), ES('鳴り止まぬ鐘', 'pride', 'blunt', 6, 3, 3, [], 1)] },
+    skills: [ES('蒼鐘の一打', 'pride', 'blunt', 5, 2, 2, [eSt('vuln', 2, 2, 0)], 3), ES('騎士の薙ぎ', 'pride', 'slash', 4, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 2), ES('鳴り止まぬ鐘', 'pride', 'blunt', 5, 3, 3, [], 1), ES('騎士の構え', 'pride', 'slash', 5, 2, 2, [], 2, { kind: 'counter' })] },
   lantern_moth: { n: '提灯蛾', art: 'moth', hp: 380, spd: [2, 6], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1.5, pierce: 1, blunt: .75 }, rs: {}, pass: ['e_regen', 'e_curse'], pal: { a: '#3a2a14', b: '#ffcf6a', glow: '#fff0b0' },
-    skills: [ES('灯の鱗粉', 'envy', 'pierce', 3, 2, 2, [eSt('burn', 1, 2, 0)], 3), ES('蜜吸い', 'envy', 'slash', 4, 2, 3, [eSt('sink', 2, 2, 1, 'head')], 2), ES('眩い羽ばたき', 'envy', 'blunt', 3, 2, 2, [eSt('feeble', 1, 2, 0)], 1)] },
+    skills: [ES('灯の鱗粉', 'envy', 'pierce', 4, 2, 2, [eSt('burn', 1, 2, 0)], 3), ES('蜜吸い', 'envy', 'slash', 4, 2, 3, [eSt('sink', 2, 2, 1, 'head')], 2), ES('眩い羽ばたき', 'envy', 'blunt', 3, 2, 2, [eSt('feeble', 1, 2, 0)], 1), ES('揺らめく灯', 'envy', 'blunt', 4, 3, 2, [], 1, { kind: 'evade' })] },
   gatekeeper: { n: '錆びた門番ガレス', art: 'armor', boss: 1, hp: 1500, spd: [2, 6], slots: 2, sc: 1.65, thr: [.66, .33], rt: { slash: .75, pierce: 1, blunt: 1.5 }, rs: { greed: 1.5, glut: .75 }, pass: ['e_rage', 'e_guard', 'e_brute', 'e_frenzy', 'e_shield'], pal: { a: '#6b4a3a', b: '#c98a4a', glow: '#ff9a4a' },
-    skills: [ES('門番の鐘撃', 'pride', 'blunt', 4, 2, 3, [eSt('vuln', 2, 2, 1)], 3), ES('錆の薙ぎ払い', 'pride', 'slash', 4, 2, 3, [eSt('rupture', 2, 2, 2, 'hit')], 3), ES('門を閉ざす者', 'pride', 'blunt', 5, 3, 3, [{ k: 'sp', v: -10, to: 'tgt', t: 'use' }], 2, { ph: 1 }), ES('崩落', 'wrath', 'blunt', 6, 3, 4, [eSt('bleed', 3, 3, 3, 'hit')], 2, { ph: 2 })] },
+    skills: [ES('門番の鐘撃', 'pride', 'blunt', 4, 2, 3, [eSt('vuln', 2, 2, 1)], 3), ES('錆の薙ぎ払い', 'pride', 'slash', 4, 2, 3, [eSt('rupture', 2, 2, 2, 'hit')], 3), ES('門を閉ざす者', 'pride', 'blunt', 5, 3, 3, [{ k: 'sp', v: -10, to: 'tgt', t: 'use' }], 2, { ph: 1 }), ES('崩落', 'wrath', 'blunt', 6, 3, 4, [eSt('bleed', 3, 3, 3, 'hit')], 2, { ph: 2 }), ES('門の盾', 'pride', 'blunt', 5, 2, 3, [], 2, { kind: 'guard', ph: 1 }), ES('錆の返し', 'pride', 'slash', 5, 3, 2, [], 2, { kind: 'counter', ph: 1 })] },
   chorus: { n: '仮面の合唱', art: 'chorus', boss: 1, hp: 2000, spd: [3, 7], slots: 2, sc: 1.55, thr: [.66, .33], rt: { slash: 1, pierce: 1.5, blunt: .75 }, rs: { envy: 1.5, lust: .75 }, pass: ['e_drain', 'e_curse', 'e_mist', 'e_ward', 'e_focus'], pal: { a: '#e9e4d6', b: '#b46bff', glow: '#d6a8ff' },
-    skills: [ES('名を奪う歌', 'envy', 'pierce', 3, 2, 3, [eSt('sink', 3, 2, 0), { k: 'sp', v: -6, to: 'tgt', t: 'use' }], 3), ES('嘲笑のコーラス', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 3, 2, 1, 'head')], 3), ES('空白の頁', 'envy', 'blunt', 5, 2, 3, [eSt('feeble', 3, 2, 2)], 2, { ph: 1 }), ES('終曲', 'envy', 'pierce', 6, 3, 4, [eSt('rupture', 3, 3, 3)], 2, { ph: 2 })] },
+    skills: [ES('名を奪う歌', 'envy', 'pierce', 3, 2, 3, [eSt('sink', 3, 2, 0), { k: 'sp', v: -6, to: 'tgt', t: 'use' }], 3), ES('嘲笑のコーラス', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 3, 2, 1, 'head')], 3), ES('空白の頁', 'envy', 'blunt', 5, 2, 3, [eSt('feeble', 3, 2, 2)], 2, { ph: 1 }), ES('終曲', 'envy', 'pierce', 6, 3, 4, [eSt('rupture', 3, 3, 3)], 2, { ph: 2 }), ES('歌の障壁', 'envy', 'blunt', 5, 2, 3, [], 2, { kind: 'guard', ph: 1 }), ES('嘲笑の輪唱', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 2, 2, 1)], 2, { aoe: 'all', ph: 2 })] },
   clock: { n: '時計職人の残響', art: 'clock', boss: 1, hp: 2400, spd: [3, 8], slots: 3, sc: 1.7, thr: [.75, .5, .25], rt: { slash: 1, pierce: 1, blunt: 1.25 }, rs: { sloth: 1.5, pride: .75 }, pass: ['e_rage', 'e_swift', 'e_focus', 'e_frenzy', 'e_vamp'], pal: { a: '#2a2640', b: '#e8c96a', glow: '#ffd979' },
-    skills: [ES('秒針の一閃', 'sloth', 'slash', 4, 2, 3, [eSt('bleed', 2, 3, 0)], 3), ES('歯車の巻き込み', 'sloth', 'blunt', 4, 2, 3, [eSt('rupture', 2, 3, 1)], 3), ES('止まる刻', 'sloth', 'pierce', 5, 3, 3, [{ k: 'bind', coin: 'last', t: 'hit', to: 'tgt' }], 1, { ph: 1 }), ES('終鐘', 'sloth', 'blunt', 6, 3, 4, [eSt('vuln', 3, 3, 3)], 3, { ph: 2 }), ES('時の暴走', 'wrath', 'slash', 6, 3, 5, [eSt('burn', 3, 3, 2)], 3, { ph: 3 })] }
+    skills: [ES('秒針の一閃', 'sloth', 'slash', 4, 2, 3, [eSt('bleed', 2, 3, 0)], 3), ES('歯車の巻き込み', 'sloth', 'blunt', 4, 2, 3, [eSt('rupture', 2, 3, 1)], 3), ES('止まる刻', 'sloth', 'pierce', 5, 3, 3, [{ k: 'bind', coin: 'last', t: 'hit', to: 'tgt' }], 1, { ph: 1 }), ES('終鐘', 'sloth', 'blunt', 6, 3, 4, [eSt('vuln', 3, 3, 3)], 3, { ph: 2 }), ES('時の暴走', 'wrath', 'slash', 6, 3, 5, [eSt('burn', 3, 3, 2)], 3, { ph: 3 }), ES('針をかわす', 'sloth', 'slash', 5, 3, 3, [], 2, { kind: 'evade', ph: 1 }), ES('時の障壁', 'sloth', 'blunt', 6, 2, 3, [], 2, { kind: 'guard', ph: 2 })] }
 };
 ENEMIES.ash_wolf = { n: '灰の狼', art: 'hound', hp: 560, spd: [4, 9], slots: 1, sc: 1.0, thr: [.5], rt: { slash: .75, pierce: 1.25, blunt: 1.25 }, rs: { greed: 1.25, wrath: .75 }, pass: ['e_thorn', 'e_pack', 'e_brute'], pal: { a: '#3a3a40', b: '#c8c8d0', glow: '#e8f0ff' },
-  skills: [ES('灰燼の牙', 'wrath', 'slash', 4, 2, 3, [eSt('bleed', 2, 2, 0)], 3), ES('遠吠え', 'wrath', 'blunt', 4, 2, 2, [{ k: 'sp', v: -6, to: 'tgt', t: 'use' }], 2), ES('群狼の裂爪', 'wrath', 'slash', 5, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 1)] };
+  skills: [ES('灰燼の牙', 'wrath', 'slash', 4, 2, 3, [eSt('bleed', 2, 2, 0)], 3), ES('遠吠え', 'wrath', 'blunt', 4, 2, 2, [{ k: 'sp', v: -6, to: 'tgt', t: 'use' }], 2), ES('群狼の裂爪', 'wrath', 'slash', 5, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 1), ES('灰纏い', 'wrath', 'blunt', 4, 2, 2, [], 1, { kind: 'guard' })] };
 ENEMIES.thread_widow = { n: '糸の未亡人', art: 'puppet', hp: 520, spd: [2, 7], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1.5, pierce: 1, blunt: .75 }, rs: { sloth: .75, lust: 1.25 }, pass: ['e_regen', 'e_drain', 'e_curse'], pal: { a: '#2a1018', b: '#ff5a6e', glow: '#ff8aa0' },
-  skills: [ES('赤糸の絡み', 'sloth', 'pierce', 4, 2, 3, [eSt('sink', 2, 2, 0), eSt('tremor', 1, 2, 1)], 3), ES('喪の抱擁', 'sloth', 'blunt', 5, 2, 2, [eSt('feeble', 2, 2, 1)], 2), ES('糸車', 'sloth', 'slash', 4, 3, 3, [eSt('bleed', 2, 2, 2, 'hit')], 1)] };
+  skills: [ES('赤糸の絡み', 'sloth', 'pierce', 4, 2, 3, [eSt('sink', 2, 2, 0), eSt('tremor', 1, 2, 1)], 3), ES('喪の抱擁', 'sloth', 'blunt', 5, 2, 2, [eSt('feeble', 2, 2, 1)], 2), ES('糸車', 'sloth', 'slash', 4, 3, 3, [eSt('bleed', 2, 2, 2, 'hit')], 1), ES('巣の守り', 'sloth', 'blunt', 4, 2, 2, [], 1, { kind: 'guard' }), ES('絡め糸', 'sloth', 'pierce', 4, 2, 3, [{ k: 'bind', coin: 'last', t: 'hit', to: 'tgt' }], 1, { ph: 1 })] };
 ENEMIES.prism_shade = { n: '虹の影', art: 'shade', hp: 420, spd: [3, 9], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1, pierce: 1.5, blunt: .75 }, rs: { envy: .5, pride: 1.5 }, pass: ['e_curse', 'e_mist'], pal: { a: '#2a1a4a', b: '#ff9ae0', glow: '#9aeaff' },
-  skills: [ES('七色の囁き', 'envy', 'pierce', 4, 2, 3, [eSt('sink', 2, 2, 0), { k: 'sp', v: -5, to: 'tgt', t: 'use' }], 3), ES('屈折', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 3, 2, 1, 'head')], 2), ES('虹の裂け目', 'envy', 'pierce', 5, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 1)] };
+  skills: [ES('七色の囁き', 'envy', 'pierce', 4, 2, 3, [eSt('sink', 2, 2, 0), { k: 'sp', v: -5, to: 'tgt', t: 'use' }], 3), ES('屈折', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 3, 2, 1, 'head')], 2), ES('虹の裂け目', 'envy', 'pierce', 5, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 1), ES('屈折', 'envy', 'blunt', 5, 3, 2, [], 1, { kind: 'evade' })] };
 ENEMIES.bronze_sentinel = { n: '青銅の番兵', art: 'armor', hp: 920, spd: [1, 5], slots: 1, sc: 1.2, thr: [.6, .3], rt: { slash: .75, pierce: .75, blunt: 1.5 }, rs: { wrath: 1.25 }, pass: ['e_guard', 'e_thorn', 'e_shield'], pal: { a: '#4a3020', b: '#d9a05a', glow: '#ffd890' },
-  skills: [ES('青銅の拳', 'pride', 'blunt', 6, 2, 2, [eSt('vuln', 2, 2, 0)], 3), ES('番兵の薙ぎ', 'pride', 'slash', 5, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 2), ES('門前払い', 'pride', 'blunt', 7, 3, 3, [{ k: 'sp', v: -8, to: 'tgt', t: 'use' }], 1)] };
+  skills: [ES('青銅の拳', 'pride', 'blunt', 6, 2, 2, [eSt('vuln', 2, 2, 0)], 3), ES('番兵の薙ぎ', 'pride', 'slash', 5, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 2), ES('門前払い', 'pride', 'blunt', 6, 3, 3, [{ k: 'sp', v: -8, to: 'tgt', t: 'use' }], 1), ES('青銅の盾', 'pride', 'blunt', 6, 2, 2, [], 2, { kind: 'guard' }), ES('番兵の反撃', 'pride', 'slash', 5, 2, 2, [], 1, { kind: 'counter' })] };
 ENEMIES.dawn_moth = { n: '暁の蛾', art: 'moth', hp: 460, spd: [3, 8], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1.5, pierce: 1, blunt: .75 }, rs: { greed: 1.25 }, pass: ['e_scale', 'e_mist', 'e_vamp'], pal: { a: '#4a2a3a', b: '#ffb0c8', glow: '#fff0d0' },
-  skills: [ES('暁の鱗粉', 'envy', 'pierce', 4, 2, 2, [eSt('burn', 2, 2, 0), eSt('sink', 1, 2, 1)], 3), ES('曙の羽ばたき', 'envy', 'blunt', 4, 2, 2, [eSt('feeble', 2, 2, 0)], 2), ES('朝焼けの吸血', 'envy', 'slash', 5, 2, 3, [eSt('sink', 2, 2, 1, 'head')], 2)] };
+  skills: [ES('暁の鱗粉', 'envy', 'pierce', 4, 2, 2, [eSt('burn', 2, 2, 0), eSt('sink', 1, 2, 1)], 3), ES('曙の羽ばたき', 'envy', 'blunt', 4, 2, 2, [eSt('feeble', 2, 2, 0)], 2), ES('朝焼けの吸血', 'envy', 'slash', 5, 2, 3, [eSt('sink', 2, 2, 1, 'head')], 2), ES('朝霧に消える', 'envy', 'blunt', 5, 3, 2, [], 1, { kind: 'evade' })] };
 ENEMIES.dawnclock = { n: '夜明けの時計守', art: 'clock', boss: 1, hp: 3600, spd: [4, 9], slots: 3, sc: 1.75, thr: [.75, .5, .25], rt: { slash: 1, pierce: 1, blunt: 1.25 }, rs: { sloth: 1.5, wrath: .75, pride: 1.25 }, pass: ['e_rage', 'e_regen', 'e_brute', 'e_frenzy', 'e_focus', 'e_ward'], pal: { a: '#3a2a4a', b: '#ffb0c8', glow: '#ffe0a0' },
-  skills: [ES('暁の秒針', 'sloth', 'slash', 5, 2, 3, [eSt('bleed', 3, 3, 0)], 3), ES('夜明けの歯車', 'sloth', 'blunt', 5, 2, 3, [eSt('rupture', 3, 3, 1)], 3), ES('刻の逆行', 'sloth', 'pierce', 5, 3, 3, [eSt('vuln', 3, 3, 2, 'hit'), { k: 'sp', v: -6, to: 'tgt', t: 'use' }], 2), ES('終焉の鐘', 'sloth', 'blunt', 7, 3, 4, [], 1)] };
+  skills: [ES('暁の秒針', 'sloth', 'slash', 5, 2, 3, [eSt('bleed', 3, 3, 0)], 3), ES('夜明けの歯車', 'sloth', 'blunt', 5, 2, 3, [eSt('rupture', 3, 3, 1)], 3), ES('刻の逆行', 'sloth', 'pierce', 5, 3, 3, [eSt('vuln', 3, 3, 2, 'hit'), { k: 'sp', v: -6, to: 'tgt', t: 'use' }], 2), ES('終焉の鐘', 'sloth', 'blunt', 7, 3, 4, [], 1), ES('暁をかわす', 'sloth', 'slash', 6, 3, 3, [], 2, { kind: 'evade', ph: 1 }), ES('夜明けの盾', 'sloth', 'blunt', 6, 2, 3, [], 2, { kind: 'guard', ph: 2 })] };
 ENEMIES.mira = { n: '鏡の女王ミラ', art: 'chorus', boss: 1, hp: 2800, spd: [3, 8], slots: 3, sc: 1.6, thr: [.75, .5, .25], rt: { slash: 1, pierce: 1.25, blunt: 1 }, rs: { envy: 1.5, lust: .75, pride: 1.25 }, pass: ['e_rage', 'e_thorn', 'e_curse', 'e_mist', 'e_ward', 'e_focus'], pal: { a: '#d8f0ff', b: '#5ab0ff', glow: '#bfe4ff' },
-  skills: [ES('鏡割り', 'envy', 'slash', 4, 2, 3, [eSt('rupture', 2, 3, 0)], 3), ES('反転の囁き', 'envy', 'pierce', 4, 2, 3, [eSt('sink', 3, 2, 1, 'head'), { k: 'sp', v: -6, to: 'tgt', t: 'use' }], 3), ES('無数の自分', 'envy', 'pierce', 5, 3, 3, [eSt('vuln', 3, 3, 2, 'hit')], 2), ES('砕けた世界', 'envy', 'blunt', 6, 3, 4, [], 1)] };
+  skills: [ES('鏡割り', 'envy', 'slash', 4, 2, 3, [eSt('rupture', 2, 3, 0)], 3), ES('反転の囁き', 'envy', 'pierce', 4, 2, 3, [eSt('sink', 3, 2, 1, 'head'), { k: 'sp', v: -6, to: 'tgt', t: 'use' }], 3), ES('無数の自分', 'envy', 'pierce', 5, 3, 3, [eSt('vuln', 3, 3, 2, 'hit')], 2), ES('砕けた世界', 'envy', 'blunt', 6, 3, 4, [], 1), ES('鏡の反射', 'envy', 'slash', 5, 3, 3, [], 3, { kind: 'counter', ph: 1 }), ES('映し身の盾', 'envy', 'blunt', 5, 2, 3, [], 2, { kind: 'guard', ph: 2 })] };
 
 /* ---------- ステージ ---------- */
 const CHAPTERS = [
@@ -1652,45 +1658,169 @@ const MIRROR_EVENTS = [
 /* ---------- 成長・経済 ---------- */
 const LV_MAX = 410;
 const lvCost = lv => lv <= 30 ? 50 + lv * 45 : 1400 + 30 * (lv - 30);
+/* 強化コスト(糸): 収入側の基準 lvCost に、Lvが上がるほど大きくなる倍率を掛ける(1Lvごとに+0.5%、最大+80%)。
+   報酬の計算(ステージ・採掘・塔・放置)は lvCost のまま。レベル下降の返還は購入時の価格で計算する(state.js の lvPaid) */
+const lvUpMul = lv => 1 + Math.min(.8, Math.max(0, lv - 1) * .005);
+const lvUpCost = lv => Math.round(lvCost(lv) * lvUpMul(lv) / 5) * 5;
 const PULL_COST = 160;
 const OIL_MAX = 99, STAGE_OIL = 6;
 const RATE = { r3: .04, r2: .22 };
+
+
+/* ============================================================
+   LAMPWARDEN COMPANY — data_enemy.js
+   【2026-11 敵の拡張】新しい敵パッシブ / 通常敵12種 / ボス5種 / 既存ステージへの配置
+   - data.js の後・data_ext.js の前に読み込む(ES / eSt / PASS / ENEMIES / STAGES を使う)
+   - 敵スキルは回避・防御・反撃(kind)、多体攻撃(aoe)、拘束(bind)、処刑(exec)を使い分ける
+   - ph = 出現フェーズ(HP が閾値を割るたびに +1)。ボスは後半ほど手数が増える
+   ============================================================ */
+
+/* ---------- 敵パッシブ(e_ = 敵専用。to:'allies' は敵側の仲間、'allE' は灯守側) ---------- */
+Object.assign(PASS, {
+  e_venom:     { n: '猛毒', d: 'コイン命中時、25%で相手に出血1/2。', on: 'hit', ch: .25, fx: [{ k: 'st', s: 'bleed', p: 1, c: 2, to: 'tgt' }] },
+  e_web:       { n: '絡みつく糸', d: 'ターン開始時、ランダムな敵に弱化1/1。', on: 'turnStart', fx: [{ k: 'st', s: 'feeble', p: 1, c: 1, to: 'rndE' }] },
+  e_afterglow: { n: '残り火', d: '回避・防御・反撃に成功した時、攻撃者に灼熱2/2。', on: 'defWin', fx: [{ k: 'st', s: 'burn', p: 2, c: 2, to: 'tgt' }] },
+  e_mirror:    { n: '鏡面', d: '被弾時、30%で攻撃者の正気度-3。', on: 'damaged', ch: .3, fx: [{ k: 'sp', v: -3, to: 'src' }] },
+  e_ironwill:  { n: '不屈', d: 'HP50%以下の時、被ダメージ-12%。', on: 'always', cond: { hp: ['<=', .5] }, mod: { def: .12 } },
+  e_howl:      { n: '鬨の声', d: 'ターン開始時、味方全員のコイン表確率+5%(このターン)。', on: 'turnStart', fx: [{ k: 'mod', key: 'heads', v: .05, to: 'allies' }] },
+  e_dirge:     { n: '弔鐘', d: 'ターン終了時、敵全員の正気度-2。', on: 'turnEnd', fx: [{ k: 'sp', v: -2, to: 'allE' }] },
+  e_grudge:    { n: '怨恨', d: '合戦ラウンドに負けるたび、このターンの与ダメージ+6%。', on: 'clashLose', fx: [{ k: 'mod', key: 'dmg', v: .06, to: 'self' }] },
+  e_inferno:   { n: '業火', d: 'ターン終了時、ランダムな敵に灼熱2/2。', on: 'turnEnd', fx: [{ k: 'st', s: 'burn', p: 2, c: 2, to: 'rndE' }] },
+  e_snare:     { n: '蜘蛛の巣', d: 'ターン開始時、敵全員に弱化1/1。', on: 'turnStart', fx: [{ k: 'st', s: 'feeble', p: 1, c: 1, to: 'allE' }] }
+});
+
+/* ---------- 通常敵 12 種 ---------- */
+Object.assign(ENEMIES, {
+  /* 蜘蛛(lust): 弱化・出血・拘束で動きを縛る */
+  lamp_spider: { n: '灯蜘蛛', art: 'spider', hp: 450, spd: [3, 7], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 2, pierce: .5, blunt: 1 }, rs: { greed: 1.25 }, pass: ['e_web', 'e_venom'],
+    skills: [ES('糸吐き', 'lust', 'pierce', 4, 2, 3, [eSt('feeble', 2, 2, 0)], 3), ES('毒牙', 'lust', 'pierce', 4, 2, 3, [eSt('bleed', 2, 2, 1, 'hit')], 2), ES('巣に絡める', 'lust', 'blunt', 4, 2, 2, [{ k: 'bind', coin: 'last', t: 'hit', to: 'tgt' }], 1), ES('脚で払う', 'lust', 'slash', 4, 2, 2, [], 1, { aoe: 2 }), ES('天井へ逃れる', 'lust', 'pierce', 4, 3, 2, [], 2, { kind: 'evade' })] },
+  web_hunter: { n: '巣の狩人', art: 'spider', hp: 520, spd: [3, 8], slots: 1, sc: 1.05, thr: [.5], rt: { slash: 1, pierce: 2, blunt: .5 }, rs: { lust: 1.25, sloth: .75 }, pass: ['e_venom', 'e_grudge', 'e_swift'], pal: { a: '#3a1620', b: '#ff6a6a', glow: '#ffb0a0' },
+    skills: [ES('追い詰める牙', 'wrath', 'pierce', 4, 2, 3, [eSt('bleed', 2, 2, 0)], 3), ES('毒の滴り', 'wrath', 'slash', 4, 2, 3, [eSt('rupture', 2, 2, 1, 'hit')], 2, { exec: .3 }), ES('待ち伏せ', 'wrath', 'pierce', 5, 2, 3, [], 2, { kind: 'counter' }), ES('糸伝いの跳躍', 'wrath', 'pierce', 4, 3, 2, [], 1, { kind: 'evade' }), ES('獲物の吊り下げ', 'wrath', 'blunt', 4, 3, 3, [{ k: 'sp', v: -6, to: 'tgt', t: 'use' }], 1)] },
+  /* 提灯(greed): 灼熱を撒く。倒れにくいが火力は控えめ */
+  lantern_ghost: { n: '提灯お化け', art: 'lantern', hp: 400, spd: [2, 6], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 2, pierce: 1, blunt: .5 }, rs: { wrath: 1.25 }, pass: ['e_ember', 'e_afterglow'],
+    skills: [ES('灯火の揺らぎ', 'greed', 'blunt', 4, 2, 3, [eSt('burn', 2, 2, 0)], 3), ES('油をこぼす', 'greed', 'blunt', 4, 2, 2, [eSt('burn', 1, 2, 1, 'hit')], 2, { aoe: 2 }), ES('鬼火の舌', 'greed', 'slash', 4, 3, 3, [eSt('sink', 2, 2, 2, 'hit')], 1), ES('火を絞る', 'greed', 'blunt', 4, 2, 2, [], 2, { kind: 'guard' }), ES('ふわり', 'greed', 'blunt', 4, 3, 2, [], 1, { kind: 'evade' })] },
+  wick_warden: { n: '芯守りの亡霊', art: 'lantern', hp: 640, spd: [1, 5], slots: 1, sc: 1.1, thr: [.6, .3], rt: { slash: 1, pierce: 2, blunt: .5 }, rs: { pride: 1.25 }, pass: ['e_guard', 'e_regen', 'e_mirror'], pal: { a: '#1a2a44', b: '#7ab8ff', glow: '#d8f0ff' },
+    skills: [ES('芯の一突き', 'pride', 'pierce', 5, 2, 2, [eSt('vuln', 2, 2, 0)], 3), ES('燭台の殴打', 'pride', 'blunt', 5, 3, 2, [eSt('rupture', 2, 2, 1, 'hit')], 2), ES('蝋の雨', 'pride', 'blunt', 4, 2, 2, [eSt('feeble', 1, 2, 0)], 1, { aoe: 'all' }), ES('消えぬ炎', 'pride', 'blunt', 5, 2, 2, [], 2, { kind: 'guard' }), ES('灯を掲げる', 'pride', 'pierce', 5, 2, 2, [], 2, { kind: 'counter' })] },
+  /* 凍て猟犬(sloth): 弱化・脆弱で削り、吹雪で全体を巻き込む */
+  frost_hound: { n: '凍て猟犬', art: 'hound', hp: 480, spd: [4, 8], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1, pierce: 2, blunt: .5 }, rs: { sloth: 1.25, wrath: .75 }, pass: ['e_howl', 'e_mist'], pal: { a: '#1c2c3a', b: '#8ad0ff', glow: '#dff6ff' },
+    skills: [ES('凍える牙', 'sloth', 'slash', 4, 2, 3, [eSt('feeble', 2, 2, 0)], 3), ES('霜の跳躍', 'sloth', 'blunt', 4, 2, 2, [eSt('sink', 1, 2, 1)], 2), ES('氷柱落とし', 'sloth', 'pierce', 4, 3, 3, [eSt('vuln', 2, 2, 2, 'hit')], 1), ES('吹雪の咆哮', 'sloth', 'blunt', 3, 2, 2, [eSt('feeble', 1, 2, 0)], 1, { aoe: 'all' }), ES('霜の外套', 'sloth', 'blunt', 4, 2, 2, [], 1, { kind: 'guard' }), ES('雪煙に紛れる', 'sloth', 'slash', 4, 3, 2, [], 1, { kind: 'evade' })] },
+  /* 墨染めの人形(glut): 沈降と拘束 */
+  ink_puppet: { n: '墨染めの人形', art: 'puppet', hp: 470, spd: [2, 6], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1, pierce: 2, blunt: .5 }, rs: { glut: 1.25 }, pass: ['e_curse', 'e_drain'], pal: { a: '#14141c', b: '#8a8aa8', glow: '#c8c8ff' },
+    skills: [ES('墨の筆', 'glut', 'slash', 4, 2, 3, [eSt('sink', 2, 2, 0)], 3), ES('にじむ染み', 'glut', 'blunt', 4, 2, 2, [eSt('feeble', 2, 2, 1)], 2), ES('墨流し', 'glut', 'blunt', 3, 2, 2, [eSt('sink', 1, 2, 1, 'hit')], 1, { aoe: 2 }), ES('墨の壁', 'glut', 'blunt', 4, 2, 2, [], 1, { kind: 'guard' }), ES('にじんで消える', 'glut', 'pierce', 4, 3, 2, [], 1, { kind: 'evade' }), ES('糸で絡め取る', 'glut', 'slash', 4, 2, 3, [{ k: 'bind', coin: 'last', t: 'hit', to: 'tgt' }], 1, { ph: 1 })] },
+  /* 薄衣の影(lust): 回避が主体。当てにくいが脆い */
+  veil_shade: { n: '薄衣の影', art: 'shade', hp: 340, spd: [4, 9], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1, pierce: 1, blunt: 2 }, rs: { lust: 1.25, pride: 1.25 }, pass: ['e_swift', 'e_mirror'], pal: { a: '#2a2a3a', b: '#e8e8ff', glow: '#ffffff' },
+    skills: [ES('薄衣の抱擁', 'lust', 'pierce', 4, 2, 3, [eSt('sink', 2, 2, 0)], 3), ES('耳元の囁き', 'lust', 'slash', 4, 2, 3, [{ k: 'sp', v: -6, to: 'tgt', t: 'use' }], 2), ES('朧の爪', 'lust', 'pierce', 4, 3, 3, [eSt('vuln', 2, 2, 2, 'hit')], 1), ES('霞に紛れる', 'lust', 'pierce', 4, 3, 2, [], 3, { kind: 'evade' }), ES('幻の身代わり', 'lust', 'slash', 4, 2, 2, [], 1, { kind: 'counter' })] },
+  /* 攻城の鎧(wrath): 重い一撃と全体攻撃 */
+  siege_armor: { n: '攻城の鎧', art: 'armor', hp: 960, spd: [1, 4], slots: 1, sc: 1.25, thr: [.6, .3], rt: { slash: .5, pierce: .5, blunt: 2 }, rs: { wrath: 1.25 }, pass: ['e_brute', 'e_guard', 'e_ironwill'], pal: { a: '#3a3038', b: '#b89a9a', glow: '#ffb0a0' },
+    skills: [ES('破城槌', 'wrath', 'blunt', 6, 2, 2, [eSt('vuln', 2, 2, 0)], 3), ES('城壁崩し', 'wrath', 'blunt', 5, 2, 2, [], 1, { aoe: 'all' }), ES('鉄塊の薙ぎ', 'wrath', 'slash', 5, 3, 3, [eSt('rupture', 2, 2, 2, 'hit')], 2), ES('攻城盾', 'wrath', 'blunt', 6, 2, 2, [], 2, { kind: 'guard' }), ES('押し返す', 'wrath', 'blunt', 5, 3, 2, [], 1, { kind: 'counter' })] },
+  /* 仮面の子(envy): 軽い攻撃と囁き。合唱の前触れ */
+  mask_child: { n: '仮面の子', art: 'chorus', hp: 420, spd: [3, 8], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 1, pierce: 2, blunt: .5 }, rs: { envy: .75, pride: 1.25 }, pass: ['e_drain', 'e_howl'], pal: { a: '#e8dcc0', b: '#ffb060', glow: '#ffd9a0' },
+    skills: [ES('お面の笑い声', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 2, 2, 1, 'head')], 3), ES('ひそひそ話', 'envy', 'pierce', 4, 2, 3, [{ k: 'sp', v: -5, to: 'tgt', t: 'use' }, eSt('sink', 1, 2, 0)], 2), ES('輪唱', 'envy', 'blunt', 3, 2, 2, [eSt('feeble', 1, 2, 0)], 1, { aoe: 2 }), ES('面を被る', 'envy', 'blunt', 4, 2, 2, [], 2, { kind: 'guard' }), ES('くるりと躱す', 'envy', 'slash', 4, 3, 2, [], 1, { kind: 'evade' })] },
+  /* 歯車の使い魔(sloth): 亀裂と出血。時を乱す拘束 */
+  gear_imp: { n: '歯車の使い魔', art: 'clock', hp: 520, spd: [2, 6], slots: 1, sc: 1.0, thr: [.5], rt: { slash: .5, pierce: 1, blunt: 2 }, rs: { sloth: 1.25 }, pass: ['e_focus', 'e_regen'], pal: { a: '#33291f', b: '#c9a45a', glow: '#ffe6a0' },
+    skills: [ES('歯車の噛み合い', 'sloth', 'blunt', 4, 2, 3, [eSt('rupture', 2, 2, 1)], 3), ES('秒針の突き', 'sloth', 'pierce', 4, 2, 3, [eSt('bleed', 2, 2, 0)], 3), ES('刻の乱れ', 'sloth', 'blunt', 4, 3, 2, [{ k: 'bind', coin: 'last', t: 'hit', to: 'tgt' }], 1, { ph: 1 }), ES('ゼンマイ巻き', 'sloth', 'blunt', 4, 2, 2, [], 1, { kind: 'guard' }), ES('刻み戻し', 'sloth', 'slash', 4, 3, 2, [], 1, { kind: 'evade' })] },
+  /* 灰燼の蛾(glut): 燃え殻の全体攻撃 */
+  ash_moth: { n: '灰燼の蛾', art: 'moth', hp: 400, spd: [2, 7], slots: 1, sc: 1.0, thr: [.5], rt: { slash: 2, pierce: 1, blunt: .5 }, rs: { glut: 1.25 }, pass: ['e_scale', 'e_ember'], pal: { a: '#2a2a2e', b: '#b0aaa0', glow: '#ffd090' },
+    skills: [ES('灰の鱗粉', 'glut', 'pierce', 4, 2, 2, [eSt('burn', 2, 2, 0)], 3), ES('燃え殻の舞', 'glut', 'blunt', 3, 2, 2, [eSt('burn', 1, 2, 1, 'hit')], 2, { aoe: 'all' }), ES('灰を啄む', 'glut', 'slash', 4, 2, 3, [eSt('sink', 2, 2, 1, 'head')], 2), ES('灰に紛れる', 'glut', 'blunt', 4, 3, 2, [], 2, { kind: 'evade' }), ES('灰の繭', 'glut', 'blunt', 4, 2, 2, [], 1, { kind: 'guard' })] },
+  /* 墓守の人形(sloth): 硬くて重い。弔いの歌で正気度を削る */
+  grave_puppet: { n: '墓守の人形', art: 'puppet', hp: 600, spd: [1, 5], slots: 1, sc: 1.1, thr: [.5], rt: { slash: 2, pierce: .5, blunt: 1 }, rs: { pride: .75, lust: 1.25 }, pass: ['e_dirge', 'e_tough'], pal: { a: '#1e2a22', b: '#9ac8a0', glow: '#d0ffd8' },
+    skills: [ES('墓標の一撃', 'sloth', 'blunt', 5, 2, 2, [eSt('vuln', 2, 2, 0)], 3), ES('土葬の抱擁', 'sloth', 'blunt', 4, 2, 3, [eSt('rupture', 2, 2, 2, 'hit')], 2), ES('弔いの歌', 'sloth', 'pierce', 4, 2, 2, [{ k: 'sp', v: -6, to: 'tgt', t: 'use' }, eSt('sink', 2, 2, 0)], 1, { aoe: 2 }), ES('土の盾', 'sloth', 'blunt', 5, 2, 2, [], 2, { kind: 'guard' }), ES('墓石返し', 'sloth', 'blunt', 5, 2, 2, [], 1, { kind: 'counter' })] }
+});
+
+/* ---------- ボス 5 種(第7幕以降、既存ボスと交互に登場。data_ext.js が BOSS_BASES を参照する) ---------- */
+Object.assign(ENEMIES, {
+  weaver: { n: '紅糸の女主人', art: 'spider', boss: 1, hp: 2600, spd: [3, 8], slots: 3, sc: 1.6, thr: [.75, .5, .25], rt: { slash: 2, pierce: 1, blunt: .5 }, rs: { lust: .75, sloth: 1.25, pride: 1.25 }, pass: ['e_rage', 'e_web', 'e_venom', 'e_grudge', 'e_focus'], pal: { a: '#3a1626', b: '#ff5a8a', glow: '#ffc0d8' },
+    skills: [ES('紅糸の一閃', 'lust', 'slash', 4, 2, 3, [eSt('bleed', 2, 3, 0)], 3), ES('絡め取る糸', 'lust', 'pierce', 4, 2, 3, [eSt('feeble', 3, 2, 1), { k: 'sp', v: -5, to: 'tgt', t: 'use' }], 3), ES('縛りの網', 'lust', 'pierce', 5, 3, 3, [{ k: 'bind', coin: 'last', t: 'hit', to: 'tgt' }], 2, { ph: 1 }), ES('毒牙の抱擁', 'lust', 'pierce', 6, 3, 4, [eSt('rupture', 3, 3, 3, 'hit')], 2, { ph: 2, exec: .35 }), ES('蜘蛛の巣', 'lust', 'blunt', 4, 2, 3, [eSt('feeble', 2, 2, 0)], 2, { aoe: 'all', ph: 2 }), ES('糸を渡る', 'lust', 'pierce', 5, 3, 3, [], 2, { kind: 'evade', ph: 1 }), ES('巣の反撃', 'lust', 'slash', 5, 3, 3, [], 2, { kind: 'counter' }), ES('繭の防壁', 'lust', 'blunt', 5, 2, 3, [], 1, { kind: 'guard', ph: 2 })] },
+  lantern_mother: { n: '大提灯の母', art: 'lantern', boss: 1, hp: 2400, spd: [2, 7], slots: 3, sc: 1.6, thr: [.75, .5, .25], rt: { slash: 2, pierce: 1, blunt: .5 }, rs: { greed: .75, wrath: 1.25 }, pass: ['e_rage', 'e_ember', 'e_afterglow', 'e_regen', 'e_dirge'], pal: { a: '#3a1e10', b: '#ff9a4a', glow: '#ffd890' },
+    skills: [ES('灯火の抱擁', 'greed', 'blunt', 4, 2, 3, [eSt('burn', 2, 3, 0)], 3), ES('油の雨', 'greed', 'blunt', 4, 2, 3, [eSt('burn', 2, 2, 1, 'hit')], 2, { aoe: 2 }), ES('鬼火の舌', 'greed', 'slash', 4, 2, 3, [eSt('sink', 3, 2, 1, 'head')], 3), ES('燃え落ちる天蓋', 'greed', 'blunt', 6, 3, 4, [eSt('burn', 3, 3, 3, 'hit')], 2, { ph: 2 }), ES('百の灯', 'greed', 'pierce', 4, 2, 3, [eSt('burn', 1, 2, 0)], 2, { aoe: 'all', ph: 2 }), ES('火を絞る', 'greed', 'blunt', 5, 2, 3, [], 2, { kind: 'guard', ph: 1 }), ES('ゆらり', 'greed', 'blunt', 5, 3, 3, [], 2, { kind: 'evade', ph: 1 }), ES('灯の返し', 'greed', 'slash', 5, 3, 3, [], 1, { kind: 'counter', ph: 3 })] },
+  bell_king: { n: '鐘撞きの王', art: 'armor', boss: 1, hp: 3600, spd: [2, 6], slots: 3, sc: 1.8, thr: [.75, .5, .25], rt: { slash: .5, pierce: .5, blunt: 2 }, rs: { pride: .5, wrath: 1.25, lust: 1.25 }, pass: ['e_rage', 'e_guard', 'e_brute', 'e_ironwill', 'e_dirge'], pal: { a: '#3a3a52', b: '#a8b8ff', glow: '#e0e8ff' },
+    skills: [ES('王鐘の一撃', 'pride', 'blunt', 5, 2, 3, [eSt('vuln', 3, 2, 0)], 3), ES('響く鐘', 'pride', 'blunt', 4, 2, 3, [{ k: 'sp', v: -5, to: 'tgt', t: 'use' }], 2, { aoe: 2 }), ES('断罪の薙ぎ', 'pride', 'slash', 5, 3, 3, [eSt('rupture', 3, 3, 2, 'hit')], 3, { ph: 1 }), ES('終鐘乱打', 'pride', 'blunt', 5, 3, 5, [eSt('vuln', 3, 3, 4)], 2, { ph: 2 }), ES('弔いの大鐘', 'pride', 'blunt', 4, 2, 3, [{ k: 'sp', v: -8, to: 'tgt', t: 'use' }], 1, { aoe: 'all', ph: 3 }), ES('鐘楼の盾', 'pride', 'blunt', 6, 2, 3, [], 2, { kind: 'guard' }), ES('王の返礼', 'pride', 'blunt', 6, 3, 3, [], 2, { kind: 'counter', ph: 1 })] },
+  ink_master: { n: '墨染めの人形師', art: 'puppet', boss: 1, hp: 2800, spd: [3, 8], slots: 3, sc: 1.6, thr: [.75, .5, .25], rt: { slash: 1, pierce: 2, blunt: .5 }, rs: { glut: .75, envy: 1.25 }, pass: ['e_rage', 'e_drain', 'e_curse', 'e_mirror', 'e_focus'], pal: { a: '#101018', b: '#9a8aff', glow: '#d0c8ff' },
+    skills: [ES('墨の一筆', 'glut', 'slash', 4, 2, 3, [eSt('sink', 3, 3, 0)], 3), ES('糸操り', 'glut', 'pierce', 4, 2, 3, [eSt('feeble', 3, 2, 1), eSt('sink', 2, 2, 2, 'hit')], 3), ES('傀儡にする', 'glut', 'blunt', 5, 3, 3, [{ k: 'bind', coin: 'last', t: 'hit', to: 'tgt' }], 2, { ph: 1 }), ES('墨の大洪水', 'glut', 'blunt', 4, 2, 3, [eSt('sink', 2, 2, 1, 'hit')], 2, { aoe: 'all', ph: 2 }), ES('人形劇の終幕', 'glut', 'pierce', 6, 3, 4, [eSt('vuln', 3, 3, 3, 'hit')], 2, { ph: 2, exec: .35 }), ES('墨に消える', 'glut', 'pierce', 5, 3, 3, [], 2, { kind: 'evade', ph: 1 }), ES('墨の壁', 'glut', 'blunt', 5, 2, 3, [], 2, { kind: 'guard', ph: 1 }), ES('糸返し', 'glut', 'slash', 5, 3, 3, [], 2, { kind: 'counter', ph: 2 })] },
+  shade_king: { n: '影の王', art: 'shade', boss: 1, hp: 3000, spd: [4, 9], slots: 3, sc: 1.75, thr: [.75, .5, .25], rt: { slash: 1, pierce: 1, blunt: 2 }, rs: { envy: .5, pride: 1.5, lust: 1.25 }, pass: ['e_rage', 'e_swift', 'e_curse', 'e_vamp', 'e_grudge'], pal: { a: '#0c0a18', b: '#c06aff', glow: '#e8b8ff' },
+    skills: [ES('影の戴冠', 'envy', 'pierce', 4, 2, 3, [eSt('sink', 3, 2, 0)], 3), ES('羨望の王爪', 'envy', 'slash', 4, 2, 3, [eSt('vuln', 3, 2, 1, 'head')], 3), ES('王の囁き', 'envy', 'pierce', 5, 3, 3, [{ k: 'sp', v: -8, to: 'tgt', t: 'use' }], 2, { ph: 1 }), ES('万影', 'envy', 'slash', 4, 2, 3, [eSt('rupture', 2, 2, 1)], 2, { aoe: 'all', ph: 2 }), ES('玉座の影', 'envy', 'pierce', 6, 3, 4, [eSt('rupture', 3, 3, 3, 'hit')], 2, { ph: 2, exec: .35 }), ES('影に沈む', 'envy', 'pierce', 5, 3, 3, [], 3, { kind: 'evade' }), ES('影の返し', 'envy', 'slash', 5, 3, 3, [], 2, { kind: 'counter', ph: 1 }), ES('王の闇衣', 'envy', 'blunt', 5, 2, 3, [], 1, { kind: 'guard', ph: 2 })] }
+});
+/* 既存ボスのパッシブ調整: 夜明けの時計守・鏡の女王ミラは強化(+1合戦威力/味方回復)が重なり、後半の章で勝率が極端に低かったため一部を外す */
+ENEMIES.dawnclock.pass = ENEMIES.dawnclock.pass.filter(p => p !== 'e_focus' && p !== 'e_ward');
+ENEMIES.mira.pass = ENEMIES.mira.pass.filter(p => p !== 'e_focus');
+ENEMIES.dawnclock.hp = 3000;   /* 3600 → 3000(体力が多すぎて長期戦で押し切られやすかった) */
+/* 重量級の通常敵(章の編成では最大1種類。ボス戦のお供には出さない) */
+const ENEMY_HEAVY = ['armor', 'bell_knight', 'bronze_sentinel', 'siege_armor', 'wick_warden', 'grave_puppet'];
+/* ボスのローテーション表(data_ext.js の第6幕以降と週替わりの試練が参照)。既存5体と新5体を交互に */
+const BOSS_BASES = ['gatekeeper', 'weaver', 'chorus', 'lantern_mother', 'clock', 'bell_king', 'mira', 'ink_master', 'dawnclock', 'shade_king'];
+/* 新しい敵の耐性は ×2.0 / ×1.0 / ×0.5 に統一(data.js の既存敵と同じ規則) */
+['lamp_spider', 'web_hunter', 'lantern_ghost', 'wick_warden', 'frost_hound', 'ink_puppet', 'veil_shade', 'siege_armor', 'mask_child', 'gear_imp', 'ash_moth', 'grave_puppet', 'weaver', 'lantern_mother', 'bell_king', 'ink_master', 'shade_king']
+  .forEach(k => { const e = ENEMIES[k]; for (const t in e.rt) e.rt[t] = e.rt[t] >= 1.2 ? 2 : e.rt[t] <= .8 ? .5 : 1; });
+
+/* ---------- 手作りステージへの配置(新しい敵を第2幕から登場させる) ---------- */
+(function () {
+  const put = (id, list) => { const s = STAGES.find(x => x.id === id); if (!s) return; const lv = s.lv; s.en = list.map(k => E(k, lv)); };
+  put('2-2', ['puppet', 'ink_puppet', 'hound']);
+  put('2-4', ['moth', 'moth', 'lantern_ghost', 'shade']);
+  put('3-1', ['hound', 'frost_hound', 'puppet', 'lamp_spider']);
+  put('3-2', ['armor', 'gear_imp', 'gear_imp']);
+  put('3-3', ['veil_shade', 'shade', 'armor', 'ash_moth']);
+  put('3-4', ['armor', 'wick_warden', 'hound', 'frost_hound']);
+  put('4-1', ['glass_shade', 'mask_child', 'lantern_moth', 'ember_hound']);
+  put('4-2', ['silk_puppet', 'web_hunter', 'glass_shade']);
+  put('4-3', ['ember_hound', 'lantern_ghost', 'lantern_moth', 'ash_moth']);
+  put('4-4', ['bell_knight', 'siege_armor', 'silk_puppet', 'mask_child']);
+  put('5-1', ['dawn_moth', 'ash_moth', 'ash_wolf', 'prism_shade']);
+  put('5-2', ['ash_wolf', 'grave_puppet', 'thread_widow']);
+  put('5-3', ['prism_shade', 'veil_shade', 'dawn_moth', 'thread_widow']);
+  put('5-4', ['bronze_sentinel', 'siege_armor', 'ash_wolf']);
+  /* ボス戦のお供は軽量級にして、主役をボスに保つ */
+  put('4-5', ['mira', 'lantern_moth', 'glass_shade']);
+  put('5-5', ['dawnclock', 'dawn_moth', 'prism_shade']);
+})();
 
 
 /* ============ 章の拡張(第6〜80幕)・採掘の拡張(〜Lv400) ============ */
 const CH_COUNT = 80;
 const KN = '〇一二三四五六七八九';
 const kanjiNum = n => n < 10 ? KN[n] : n < 20 ? '十' + (n % 10 ? KN[n % 10] : '') : n < 100 ? KN[Math.floor(n / 10)] + '十' + (n % 10 ? KN[n % 10] : '') : String(n);
-const bossLvOf = k => k <= 5 ? [5, 10, 16, 22, 28][k - 1] : Math.round(28 + (k - 5) * 372 / 75);
+/* 第6幕以降のボスLv = その章に入った時点のLv上限(10+5×(k-1))より3低い。差を一定にして、章ごとの難易度のばらつき(レベル差ボーナスの段差)を防ぐ */
+const bossLvOf = k => k <= 5 ? [5, 10, 16, 22, 28][k - 1] : 5 * k + 2;
+/* ボスの強さの章別調整: 全スキルの基礎威力に加算する整数。ボスの種類・お供・レベルごとの強さの差を均すため、
+   tests/nsim_calib.js が「熟練度15・Lv上限・5人編成で勝率およそ60%」になる値を算出する(キャラ追加後は再実行して貼り直す)。
+   BOSS_DELTA[k-6] = 第k幕(6〜80)のボス / BOSS_DELTA_ORIG = 第1〜5幕のボス(週替わりの試練にも反映される) */
+const BOSS_DELTA = [0, 1, -2, -1, 0, -2, -1, -1, -2, 0, 0, -2, -1, -1, 0, -5, -1, -1, -2, -1, 0, 0, 1, -3, -2, -2, -2, -1, -3, 0, 0, -2, -1, -1, -2, -2, -2, -1, -2, -2, 1, -2, -1, 0, -2, -5, -1, -4, -3, -1, 0, -1, 0, -1, -4, -4, -1, -4, -5, -1, 0, 0, -5, -2, -2, -2, -1, -1, -2, 0, 0, -5, -1, -1, -1];
+const BOSS_DELTA_ORIG = { gatekeeper: 0, chorus: 0, clock: -1, mira: -2, dawnclock: -4 };
 (function () {
   const CH_ADJ = ['霧', '灰', '硝子', '鐘', '硫黄', '白磁', '深紅', '蒼', '銀', '黒曜', '琥珀', '翡翠', '白金', '錆', '紫紺'];
   const CH_PLACE = ['運河', '劇場', '温室', '工房', '墓所'];
   const BOSS_ADJ = ['燻る', '凍える', '叫ぶ', '微笑む', '崩れた', '眠れる', '嘆きの', '歪んだ', '焦がれる', '囁く', '軋む', '穢れた', '輝く', '忘れられた', '終わらぬ'];
-  const BASES = ['gatekeeper', 'chorus', 'clock', 'mira', 'dawnclock'];
+  const BASES = BOSS_BASES;   /* data_enemy.js: 既存5体 + 新5体を交互に */
   const STG = ['外郭', '回廊', '広間', '裏路地', '螺旋階段', '中庭', '地下水路', '鐘楼', '渡り橋', '奥の間', '屋根裏', '格納庫'];
   const THEMES = ['station', 'library', 'clock', 'mirror'];
   const HINT = ['空気が、少し重たいですね。', '灯りを絶やさないでください。', '足跡が、先へ続いています。', '夜の底は、まだ深いようです。', 'ここの住人は気が立っています。', '道が、勝手に組み変わっています。', '遠くで鐘が鳴っています。', '油の匂いがします。近いですよ。', '影が、こちらを見ています。', '慎重に進みましょう。', 'まだ誰も戻ってきていません。', 'あなたの灯が、頼りです。'];
   const VOICE = ['零: 「行きましょう。時間は待ってくれないわ。」', '紅: 「ふふ、血が騒ぐわね。」', '恋: 「ねえ、怖くなったらいつでも言ってね?」', '暁: 「準備はいい?燃やしにいくよ!」', '雷: 「ぶっ飛ばす。それだけだ。」', '鉄: 「……前に出る。」', '凪: 「静かに、斬る。」'];
   const QUOTE = ['「ここから先へは、行かせない。」', '「灯りを、よこせ……」', '「夜は、終わらない。終わらせない。」', '「お前の灯も、いずれ消える。」', '「ようこそ。そして、さようなら。」', '「まだ、足りない……もっと、もっと。」', '「名を、置いていけ。」', '「針は、止まったままだ。」', '「歌え。それが、お前の最期の仕事だ。」', '「この鏡に、お前は映らない。」'];
   const NORMAL = Object.keys(ENEMIES).filter(k => !ENEMIES[k].boss);
+  /* 重量級(HP・攻撃が大きい敵)は章あたり最大1種類まで。ボス戦のお供は軽量級だけにして、主役をボスに保つ */
+  const HEAVY = NORMAL.filter(k => ENEMY_HEAVY.includes(k)), LIGHT = NORMAL.filter(k => !ENEMY_HEAVY.includes(k));
   const rotRt = (rt, n) => { const ks = ['slash', 'pierce', 'blunt'], vs = ks.map(k => rt[k] == null ? 1 : rt[k]); const o = {}; ks.forEach((k, i) => { o[k] = vs[(i + n) % 3]; }); return o; };
   const lcg = seed => { let s = seed >>> 0; return n => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return Math.floor(s / 4294967296 * n); }; };
   for (let k = 6; k <= CH_COUNT; k++) {
     const i = Math.floor((k - 6) / 5), j = (k - 6) % 5, rnd = lcg(k * 7919);
     const title = `${CH_ADJ[i % 15]}の${CH_PLACE[j]}`, bLv = bossLvOf(k);
-    const bkey = 'b' + k, base = ENEMIES[BASES[j]];
-    ENEMIES[bkey] = Object.assign({}, base, { n: `${BOSS_ADJ[i % 15]}${base.n}`, rt: rotRt(base.rt, k % 3) });
+    const bkey = 'b' + k, base = ENEMIES[BASES[(k - 6) % BASES.length]];
+    /* スキルは複製して章ごとに基礎威力を増減する(原本は共有しない)。門番・合唱は第6幕以降、3回行動に強化 */
+    const dl = BOSS_DELTA[k - 6] || 0;
+    ENEMIES[bkey] = Object.assign({}, base, { n: `${BOSS_ADJ[i % 15]}${base.n}`, rt: rotRt(base.rt, k % 3), slots: Math.max(base.slots, 3), skills: base.skills.map(s => Object.assign({}, s, { base: Math.max(1, s.base + dl) })) });
     CHAPTERS.push({ id: k, n: `第${kanjiNum(k)}幕「${title}」`, theme: THEMES[k % 4], lv: [bLv - 4, bLv], intro: [`ルーメン: 「${title}に到着しました。${HINT[rnd(HINT.length)]}」`, VOICE[rnd(VOICE.length)]] });
-    const kinds = [NORMAL[rnd(NORMAL.length)], NORMAL[rnd(NORMAL.length)], NORMAL[rnd(NORMAL.length)]];
+    const kinds = [LIGHT[rnd(LIGHT.length)], LIGHT[rnd(LIGHT.length)], rnd(3) ? HEAVY[rnd(HEAVY.length)] : LIGHT[rnd(LIGHT.length)]], lite = [kinds[0], kinds[1]];
     for (let s = 1; s <= 5; s++) {
       const lv = bLv - (5 - s), boss = s === 5, en = [];
-      if (boss) { en.push(E(bkey, lv)); en.push(E(kinds[rnd(3)], lv - 1)); en.push(E(kinds[rnd(3)], lv - 1)); }
+      if (boss) { en.push(E(bkey, lv)); en.push(E(lite[rnd(2)], lv - 1)); en.push(E(lite[rnd(2)], lv - 1)); }
       else { const n = s <= 2 ? 3 : 4; for (let q = 0; q < n; q++) en.push(E(kinds[rnd(3)], lv)); }
       const st = { id: `${k}-${s}`, ch: k, n: boss ? ENEMIES[bkey].n : `${CH_ADJ[i % 15]}の${STG[(k * 5 + s * 3) % STG.length]}`, lv, en };
       if (boss) { st.boss = 1; st.story = [`${ENEMIES[bkey].n}: ${QUOTE[rnd(QUOTE.length)]}`, 'ルーメン: 「強い反応です。ご注意を、指揮者さま。」']; }
       STAGES.push(st);
     }
   }
+  /* 第1〜5幕のボス(原本)にも調整を適用。複製は作成済みなので、第6幕以降には影響しない */
+  for (const key in BOSS_DELTA_ORIG) if (BOSS_DELTA_ORIG[key]) ENEMIES[key].skills.forEach(s => { s.base = Math.max(1, s.base + BOSS_DELTA_ORIG[key]); });
   /* 採掘: Lv40〜Lv400 の段階を追加(券は段階ごとに+1枚) */
   const EXTRA = [40, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400];
   LUX.forEach(d => {
@@ -1711,7 +1841,11 @@ const BAL = {
   kA: 2.6, kE: 5.0, hpLvA: .08, hpLvE: .11, pwLvA: .065, pwLvE: .075,
   stag: 2, mastDmgMax: 50, mastPowMax: 3, spHit: 18, burn: 4, bleed: 2, rupt: 2, tremor: 6, crit: 1.5,
   roundSp: 2, roundLose: 1, panicSp: -45, spMax: 45,
-  guardMul: 3.5, barCap: .6, ctrMul: 1.3   /* 防御: バリア=コイン威力×攻撃係数×guardMul(最大HPの barCap まで) / 反撃: 与ダメージ×ctrMul */
+  guardMul: 3.5, barCap: .6, ctrMul: 1.3,   /* 防御: バリア=コイン威力×攻撃係数×guardMul(最大HPの barCap まで) / 反撃: 与ダメージ×ctrMul */
+  /* レベルに応じた合戦威力の伸び(基礎威力 +floor((Lv-1)/n)・コイン威力 +floor((Lv-1)/n)。0=なし) と、レベル差補正(差/div の切捨て、±max まで) */
+  lvPowA: 13, lvPowE: 13, lvCpA: 40, lvCpE: 40, lvDiffDiv: 5, lvDiffMax: 2,
+  /* 敵の「熟練」相当: 味方は熟練度で合戦威力が最大+mastPowMax まで伸びるので、敵も Lv が上がると +1/eBonusDiv Lv(最大 eBonusMax)の合戦威力を得る */
+  eBonusDiv: 5, eBonusMax: 4
 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* 防御系スキル(回避・防御・反撃)か。これらは合戦(マッチ)に参加しない */
@@ -1756,7 +1890,7 @@ function makeEnemy(key, lv, hpMul) {
   return {
     side: 'E', key, art: d.art, name: d.n, lv, boss: !!d.boss, sc: d.sc || 1, pal: d.pal || null, maxHp, hp: maxHp, sp: 0,
     spd: d.spd, slotsN: d.slots, thr: d.thr.slice(), thrIdx: 0, stag: 0, panic: 0, st: {}, skills: d.skills, pass: (d.pass || []).slice(),
-    perm: emptyPerm(), mods: {}, rt: d.rt, rs: d.rs, alive: true, slots: [], bound: false, boundNext: false, isAlly: false, bar: 0
+    perm: emptyPerm(), mods: {}, rt: d.rt, rs: d.rs, alive: true, slots: [], bound: false, boundNext: false, isAlly: false, bar: 0, dm: d.dm || 1
   };
 }
 
@@ -1806,10 +1940,15 @@ class Battle {
     return key ? Math.min(BAL.mastPowMax, Math.floor((u.mast[key] || 0) / 5)) : 0;
   }
   clashPow(u, foe, sk) {
-    let b = this.getMod(u, 'clash') + Math.min(4, Math.floor(this.stP(u, 'dawn') / 2)) + this.mastPow(u, sk);
-    if (foe) b += Math.trunc((u.lv - foe.lv) / 3);
+    let b = this.getMod(u, 'clash') + Math.min(4, Math.floor(this.stP(u, 'dawn') / 2)) + this.mastPow(u, sk) + this.lvPow(u);
+    if (foe) b += clamp(Math.trunc((u.lv - foe.lv) / BAL.lvDiffDiv), -BAL.lvDiffMax, BAL.lvDiffMax);
     return b;
   }
+  /* レベルによる基礎威力・コイン威力の伸び(敵はステージが進むほど、味方はレベルが上がるほど) */
+  lvPow(u) { const d = u.isAlly ? BAL.lvPowA : BAL.lvPowE; let v = d > 0 ? Math.floor(((u.lv || 1) - 1) / d) : 0; if (!u.isAlly && BAL.eBonusDiv > 0) v += Math.min(BAL.eBonusMax, Math.floor(((u.lv || 1) - 1) / BAL.eBonusDiv)); return v; }
+  /* レベル由来の伸び(合戦・回避の比較専用)。ダメージ・バリアの計算には入れない */
+  lvX(u, sk, h) { return this.lvPow(u) + h * (this.cpOf(u, sk) - sk.cp); }
+  cpOf(u, sk) { const d = u.isAlly ? BAL.lvCpA : BAL.lvCpE; return sk.cp + (d > 0 ? Math.floor(((u.lv || 1) - 1) / d) : 0); }
   flip(u) { return this.r() < this.headsProb(u); }
   dmgMulBonus(u) {
     let m = 1 + this.getMod(u, 'dmg');
@@ -1817,7 +1956,7 @@ class Battle {
     m += Math.min(.45, this.stP(u, 'charge') * .03);
     m += Math.min(.4, this.stP(u, 'frenzy') * .02);
     m += u.cb || 0;
-    return Math.max(.2, m);
+    return Math.max(.2, m) * (u.dm || 1);   /* dm: 敵ごとの与ダメージ倍率(ボスの手加減など) */
   }
 
   /* ---------- ステータス・SP・回復 ---------- */
@@ -1981,7 +2120,7 @@ class Battle {
       this.push({ t: 'coin', src: u.id, dst: tu.id, flip, power, dmg: 0, extra: 0, crit: false, tier: 'N', miss: 1, ci, sk: sk.n, sin: sk.sin, type: sk.type });
       return 'miss';
     }
-    const c = this.calcDamage(u, tu, sk, power, o);
+    const c = this.calcDamage(u, tu, sk, o.dp != null ? o.dp : power, o);
     const r1 = this.takeHp(tu, c.dmg), dmg = r1.hp; let ab = r1.ab, bb = r1.bb;   /* バリアが先にダメージを吸収する */
     if (tu.isAlly) this.stat.taken += dmg; else { this.stat.dmg += dmg; u.dealt = (u.dealt || 0) + dmg; }
     let extra = 0;
@@ -2054,7 +2193,7 @@ class Battle {
     if (tu.stag > 0 || tu.panic > 0 || !tu.alive) return null;
     const fe = []; let h = 0;
     for (let k = 0; k < esk.nC; k++) { const f = this.flip(tu); fe.push(f); if (f) h++; }
-    const pe = esk.base + h * esk.cp + this.clashPow(tu, u, esk);
+    const pe = esk.base + h * this.cpOf(tu, esk) + this.clashPow(tu, u, esk);
     if (pe < power) return { pe, fe };
     this.push({ t: 'coin', src: u.id, dst: tu.id, flip: fl, power, dmg: 0, extra: 0, ab: 0, crit: false, tier: 'N', miss: 2, pe, fe, ci: i, sk: sk.n, skk: sk.key, nC: sk.nC, sin: sk.sin, type: sk.type });
     if (!rx.won) {
@@ -2080,11 +2219,11 @@ class Battle {
   }
   /* 防御: 解決の開始時にバリアを張る。バリア = コイン威力 × 攻撃係数 × guardMul。HPダメージを、削りきられるまで無効化する */
   barrierOf(u, power) { return Math.round(Math.max(1, power) * (u.isAlly ? BAL.kA * lvMA(u.lv) : BAL.kE * lvME(u.lv)) * BAL.guardMul); }
-  barrierRange(u, sk) { const r = this.powerRange(u, sk, null); return [this.barrierOf(u, r[0]), this.barrierOf(u, r[1])]; }
+  barrierRange(u, sk) { const r = this.powerRange(u, sk, null), lo = r[0] - this.lvX(u, sk, 0), hi = r[1] - this.lvX(u, sk, sk.nC); return [this.barrierOf(u, lo), this.barrierOf(u, hi)]; }
   guardUp(u, s) {
     const sk = s.skill, fe = []; let h = 0;
     for (let k = 0; k < sk.nC; k++) { const f = this.flip(u); fe.push(f); if (f) h++; }
-    const power = sk.base + h * sk.cp + this.clashPow(u, null, sk);
+    const power = sk.base + h * this.cpOf(u, sk) + this.clashPow(u, null, sk) - this.lvX(u, sk, h);   /* バリアはレベル由来の伸びを含まない威力から */
     const v = this.barrierOf(u, power), cap = Math.round(u.maxHp * BAL.barCap), b0 = u.bar || 0;
     u.bar = Math.min(Math.max(cap, b0), b0 + v); u.barNew = true; u.barSk = sk;
     this.push({ t: 'guard', u: u.id, i: s.i, v: Math.round(u.bar - b0), power, fe, sk: sk.n, sin: sk.sin });
@@ -2102,7 +2241,7 @@ class Battle {
       let best = null, bs = -1;
       this.alive('A').forEach(a => a.slots.forEach(s => {
         if (!s.skill || s.used || s.canceled || !(s.skill.kind === 'atk' || s.skill.ego) || !s.target || s.target.u !== e.id) return;
-        const sc = s.skill.nC * (s.skill.base + s.skill.cp * s.skill.nC / 2); if (sc > bs) { bs = sc; best = { u: a.id, s: s.i }; }
+        const sc = s.skill.nC * (s.skill.base + this.cpOf(a, s.skill) * s.skill.nC / 2); if (sc > bs) { bs = sc; best = { u: a.id, s: s.i }; }
       }));
       if (best) ds.dtarget = best;
     }));
@@ -2114,10 +2253,10 @@ class Battle {
     for (let i = 0; i < n; i++) {
       if (!u.alive || !tu.alive) break;
       const fl = this.flip(u); if (fl) heads++;
-      const power = sk.base + heads * sk.cp + this.clashPow(u, tu, sk);
+      const power = sk.base + heads * this.cpOf(u, sk) + this.clashPow(u, tu, sk), dp = power - this.lvX(u, sk, heads);
       let ef = null;
       if (rx && rx.ev) { const r = this.tryEvade(rx, u, tu, sk, power, fl, i); if (r === true) continue; ef = r; }   /* 回避成功: このコインは無効(追加効果もなし) */
-      const res = this.hit(u, tu, sk, power, fl, i, { mul: o.mul, defExtra: o.defExtra, mk: act.slot.key, ef });
+      const res = this.hit(u, tu, sk, power, fl, i, { mul: o.mul, defExtra: o.defExtra, mk: act.slot.key, ef, dp });
       if (res === 'miss') continue;   /* 見切りで無効化されたコイン */
       const died = res === true;
       if (!u.alive) break;
@@ -2277,8 +2416,8 @@ class Battle {
         fa = []; fb = []; let ha = 0, hb = 0;
         for (let i = 0; i < na; i++) { const f = this.flip(ua); fa.push(f); if (f) ha++; }
         for (let i = 0; i < nb; i++) { const f = this.flip(ub); fb.push(f); if (f) hb++; }
-        pa = ska.base + ha * ska.cp + this.clashPow(ua, ub, ska);
-        pb = skb.base + hb * skb.cp + this.clashPow(ub, ua, skb);
+        pa = ska.base + ha * this.cpOf(ua, ska) + this.clashPow(ua, ub, ska);
+        pb = skb.base + hb * this.cpOf(ub, skb) + this.clashPow(ub, ua, skb);
         tries++;
       } while (pa === pb && tries < 3);
       let w;
@@ -2383,7 +2522,7 @@ class Battle {
         m.s.target = { u: m.u.id, s: null }; m.s.dtarget = null;
         if (m.s.skill.kind === 'guard') continue;   /* 防御はバリアを張るだけ(指定は不要) */
         /* 回避・反撃: 自分を狙う敵の攻撃のうち、一番強いものに備える */
-        const thr = c => c.s.skill.nC * (c.s.skill.base + c.s.skill.cp * c.s.skill.nC / 2);
+        const thr = c => c.s.skill.nC * (c.s.skill.base + this.cpOf(c.u, c.s.skill) * c.s.skill.nC / 2);
         const cands = eSlots.filter(c => c.s.skill && !isDefSk(c.s.skill) && !c.s.used && !dused.has(c.u.id + ':' + c.s.i) && c.s.target && c.s.target.u === m.u.id);
         cands.sort((a, b) => thr(b) - thr(a) || b.s.spd - a.s.spd);
         const pick = cands[0];
@@ -2473,19 +2612,19 @@ class Battle {
   /* ---------- 勝率推定 ---------- */
   estWin(ua, ska, ub, skb, N) {
     N = N || 160; let w = 0, pa = this.headsProb(ua), pb = this.headsProb(ub);
-    const ba = this.clashPow(ua, ub, ska), bb = this.clashPow(ub, ua, skb);
+    const ba = this.clashPow(ua, ub, ska), bb = this.clashPow(ub, ua, skb), ca = this.cpOf(ua, ska), cb = this.cpOf(ub, skb);
     for (let t = 0; t < N; t++) {
       let na = ska.nC, nb = skb.nC, g = 0;
       while (na > 0 && nb > 0 && g++ < 30) {
         let x = 0, y = 0, tr = 0, A, B;
-        do { x = 0; y = 0; for (let i = 0; i < na; i++) if (Math.random() < pa) x++; for (let i = 0; i < nb; i++) if (Math.random() < pb) y++; A = ska.base + x * ska.cp + ba; B = skb.base + y * skb.cp + bb; tr++; } while (A === B && tr < 3);
+        do { x = 0; y = 0; for (let i = 0; i < na; i++) if (Math.random() < pa) x++; for (let i = 0; i < nb; i++) if (Math.random() < pb) y++; A = ska.base + x * ca + ba; B = skb.base + y * cb + bb; tr++; } while (A === B && tr < 3);
         if (A === B) { na--; nb--; } else if (A > B) nb--; else na--;
       }
       if (na > 0 && nb === 0) w++;
     }
     return w / N;
   }
-  powerRange(u, sk, foe) { const b = this.clashPow(u, foe || null, sk); return [sk.base + b, sk.base + sk.nC * sk.cp + b]; }
+  powerRange(u, sk, foe) { const b = this.clashPow(u, foe || null, sk); return [sk.base + b, sk.base + sk.nC * this.cpOf(u, sk) + b]; }
 }
 
 /* ---------- チーム生成 ---------- */
@@ -3493,7 +3632,9 @@ const ENPAL = {
   shade: { a: '#120f20', b: '#7a6cff', glow: '#9fb4ff' },
   armor: { a: '#4a3c36', b: '#c9a24a', glow: '#ffb347' },
   chorus: { a: '#e9e4d6', b: '#b46bff', glow: '#d6a8ff' },
-  clock: { a: '#2a2640', b: '#e8c96a', glow: '#ffd979' }
+  clock: { a: '#2a2640', b: '#e8c96a', glow: '#ffd979' },
+  spider: { a: '#2e2438', b: '#d98cff', glow: '#ffe39a' },
+  lantern: { a: '#4a2a16', b: '#ff9a4a', glow: '#ffe2a0' }
 };
 function wob(t, s, a) { return Math.sin(t * s) * a; }
 
@@ -3706,7 +3847,104 @@ function gear(c, x, y, r, n, th, fill, stroke) {
   for (let i = 0; i < n; i++) { const a0 = i * TAU / n, a1 = a0 + TAU / n * .5; c.lineTo(Math.cos(a0 - .05) * r, Math.sin(a0 - .05) * r); c.lineTo(Math.cos(a0 + .05) * (r + th), Math.sin(a0 + .05) * (r + th)); c.lineTo(Math.cos(a1 - .05) * (r + th), Math.sin(a1 - .05) * (r + th)); c.lineTo(Math.cos(a1 + .05) * r, Math.sin(a1 + .05) * r); }
   c.closePath(); c.moveTo(r * .55, 0); c.arc(0, 0, r * .55, 0, TAU, true); c.fillStyle = fill; c.fill('evenodd'); c.strokeStyle = stroke; c.lineWidth = 2; c.stroke(); c.restore();
 }
-const ART = { moth: artMoth, hound: artHound, puppet: artPuppet, shade: artShade, armor: artArmor, chorus: artChorus, clock: artClock };
+
+/* 灯蜘蛛: 灯を腹に抱えた大蜘蛛。天井から糸を垂らし、八本脚でにじり寄る(左向き) */
+function artSpider(c, t, p, boss) {
+  const bob = wob(t, 2.4, 4), tw = wob(t, 1.3, .03);
+  glowDot(c, 10, -140, 220, p.glow, .12);
+  // 天井から垂れる糸
+  const tx = 48 + wob(t, 1.1, 5);
+  c.save(); c.strokeStyle = rgba(p.glow, .4); c.lineWidth = 2.2; c.beginPath(); c.moveTo(48, -780); c.lineTo(tx, -250 + bob); c.stroke();
+  c.strokeStyle = rgba(p.glow, .18); c.lineWidth = 1.4; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-120 + i * 140, -780); c.quadraticCurveTo(-60 + i * 120, -520, tx - 40 + i * 40, -300 + bob); c.stroke(); } c.restore();
+  const leg = (k, far) => {
+    const gx = [-214, -122, -4, 124][k] + (far ? 26 : 0), sw = Math.sin(t * 4.2 + k * 1.7 + (far ? 1.3 : 0)) * 7, lift = Math.max(0, Math.sin(t * 4.2 + k * 1.7 + (far ? 1.3 : 0))) * 12;
+    const ax = -58 + k * 12 + (far ? 10 : 0), ay = -140 + bob + (far ? -6 : 0);
+    const kx = ax + (gx - ax) * .46 + (k < 2 ? -26 : 30), ky = -300 - (k === 1 || k === 2 ? 22 : 0) + (far ? 14 : 0) + bob - lift * .5;
+    const col = far ? dark(p.a, .38) : p.a, rim = far ? rgba(p.b, .25) : p.b;
+    shp(c, cc => capsule(cc, ax, ay, kx, ky, 9, 7), col, { rim, sh: far ? .3 : .45, rw: 4, ow: far ? 2 : 2.4 });
+    shp(c, cc => capsule(cc, kx, ky, gx + sw, -lift, 6.5, 2.4), dark(col, .12), { rim, sh: .3, rw: 3, ow: far ? 2 : 2.4 });
+    c.fillStyle = rgba(p.b, far ? .35 : .75); c.beginPath(); c.arc(kx, ky, 4.6, 0, TAU); c.fill();
+  };
+  [0, 1, 2, 3].forEach(k => leg(k, true));
+  // 腹部(灯の紋)
+  c.save(); c.translate(46, -176 + bob); c.rotate(-.12 + tw);
+  const g = c.createRadialGradient(-18, -22, 6, 0, 0, 96); g.addColorStop(0, light(p.a, .16)); g.addColorStop(.6, p.a); g.addColorStop(1, dark(p.a, .42));
+  shp(c, P.ell(0, 0, 82, 68), g, { rim: p.b, sh: .55 });
+  c.save(); c.beginPath(); P.ell(0, 0, 82, 68)(c); c.clip();
+  c.strokeStyle = rgba(p.b, .38); c.lineWidth = 3; for (let i = -2; i <= 2; i++) { c.beginPath(); c.ellipse(i * 24, 0, 13, 64, 0, 0, TAU); c.stroke(); }
+  c.restore();
+  glowDot(c, 0, 2, 54, p.glow, .85 + Math.sin(t * 3) * .1);
+  c.fillStyle = rgba(light(p.glow, .5), .95); c.beginPath(); c.moveTo(-11, -18); c.lineTo(11, -18); c.lineTo(1, 0); c.lineTo(11, 18); c.lineTo(-11, 18); c.lineTo(-1, 0); c.closePath(); c.fill();
+  c.restore();
+  [0, 1, 2, 3].forEach(k => leg(k, false));
+  // 頭胸部
+  const hx = -60, hy = -140 + bob;
+  shp(c, P.ell(hx, hy, 48, 40, -.1), light(p.a, .07), { rim: p.b, sh: .5 });
+  c.save(); c.beginPath(); P.ell(hx, hy, 48, 40, -.1)(c); c.clip(); c.strokeStyle = rgba(p.b, .25); c.lineWidth = 2; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(hx + 6, hy + 8, 18 + i * 12, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); } c.restore();
+  // 触肢と牙
+  shp(c, cc => capsule(cc, hx - 40, hy + 10, hx - 70 + wob(t, 3, 3), hy + 40, 6, 4), dark(p.a, .1), { rim: p.b, sh: .3, rw: 3 });
+  [[hx - 46, hy + 22, -1], [hx - 32, hy + 28, 1]].forEach(f => {
+    shp(c, cc => capsule(cc, f[0], f[1], f[0] - 8 + f[2] * 4, f[1] + 32 + wob(t, 4 + f[2], 2), 7, 1.8), '#eadfc8', { rim: p.glow, sh: .35, rw: 3, ow: 1.8 });
+    glowDot(c, f[0] - 8 + f[2] * 4, f[1] + 32, 10, p.glow, .6);
+  });
+  // 目(灯のように光る)
+  const eyes = [[-86, -158, 10], [-68, -166, 8], [-98, -140, 6.5], [-80, -146, 5.5]];
+  if (boss) eyes.push([-58, -172, 5], [-46, -160, 4.5]);
+  eyes.forEach(e => { const y = e[1] + bob; c.fillStyle = '#120a14'; c.beginPath(); c.arc(e[0], y, e[2] + 2, 0, TAU); c.fill(); glowDot(c, e[0], y, e[2] * 3.4, p.glow, .9); c.fillStyle = light(p.glow, .6); c.beginPath(); c.arc(e[0] - 1.5, y - 1.5, e[2] * .45, 0, TAU); c.fill(); });
+  if (boss) { // 冠のような背棘
+    c.fillStyle = p.b; c.strokeStyle = '#0d0b14'; c.lineWidth = 2;
+    for (let i = 0; i < 5; i++) { const x = -20 + i * 26, h = 40 + (i === 2 ? 22 : 0) - Math.abs(i - 2) * 6; c.beginPath(); c.moveTo(x - 9, -236 + bob + Math.abs(i - 2) * 4); c.lineTo(x, -236 - h + bob + Math.abs(i - 2) * 4); c.lineTo(x + 9, -236 + bob + Math.abs(i - 2) * 4); c.closePath(); c.fill(); c.stroke(); }
+  }
+}
+/* 提灯お化け: 破れた紙提灯に火が灯り、顔になった亡霊。ふわふわ漂う(左向き) */
+function artLantern(c, t, p, boss) {
+  const hov = wob(t, 1.9, 10), sw = wob(t, 1.3, .06), fl = .88 + Math.sin(t * 9) * .08 + Math.sin(t * 13.7) * .05;
+  c.translate(0, -90 + hov);
+  glowDot(c, 0, -270, 250, p.glow, .3 * fl);
+  // 切れた鎖
+  c.save(); c.strokeStyle = '#17120e'; c.lineWidth = 5.5;
+  for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(wob(t, 1.3, 3) * (i + 1) * .3, -420 - i * 34, 10, 18, 0, 0, TAU); c.stroke(); }
+  c.restore();
+  c.save(); c.translate(0, -392); c.rotate(sw); c.translate(0, 392);
+  // 炎(上の口からのぞく)
+  const flame = (cx, cy, w, h, a) => { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(0, cy, 0, cy - h); g.addColorStop(0, rgba(p.glow, a)); g.addColorStop(.6, rgba(p.b, a * .7)); g.addColorStop(1, rgba(p.b, 0)); c.fillStyle = g; c.beginPath(); c.moveTo(cx - w, cy); c.bezierCurveTo(cx - w * 1.1, cy - h * .4, cx + wob(t, 11, 5), cy - h * .7, cx + wob(t, 8, 6), cy - h); c.bezierCurveTo(cx + w * .5 + wob(t, 7, 4), cy - h * .6, cx + w * 1.1, cy - h * .3, cx + w, cy); c.closePath(); c.fill(); c.restore(); };
+  flame(0, -380, 26, 90 * fl, .95); flame(8, -380, 14, 62 * fl, .8);
+  // 提灯本体
+  const body = cc => { cc.moveTo(-48, -374); cc.bezierCurveTo(-82, -340, -70, -208, -44, -170); cc.lineTo(44, -170); cc.bezierCurveTo(70, -208, 82, -340, 48, -374); cc.closePath(); };
+  const g = c.createRadialGradient(0, -270, 8, 0, -270, 108); g.addColorStop(0, light(p.glow, .5)); g.addColorStop(.45, p.glow); g.addColorStop(.85, p.b); g.addColorStop(1, p.a);
+  shp(c, body, g, { rim: p.glow, sh: .3, rw: 8, ow: 2.8 });
+  c.save(); c.beginPath(); body(c); c.clip();
+  c.strokeStyle = rgba(p.a, .6); c.lineWidth = 3.4;
+  for (let i = 0; i < 7; i++) { const y = -362 + i * 29; c.beginPath(); c.ellipse(0, y, 74 - Math.abs(i - 3) * -2 - 20 + Math.abs(i - 3) * 6, 9, 0, 0, Math.PI); c.stroke(); }
+  c.strokeStyle = rgba(p.a, .3); c.lineWidth = 2; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * 15, -374); c.quadraticCurveTo(i * 26, -270, i * 14, -170); c.stroke(); }
+  // 破れ目
+  c.fillStyle = rgba(p.a, .75); c.beginPath(); c.moveTo(34, -336); c.lineTo(58, -318); c.lineTo(40, -312); c.lineTo(52, -296); c.lineTo(28, -304); c.closePath(); c.fill();
+  c.restore();
+  // 顔
+  c.fillStyle = '#1a0f0a';
+  [[-24, -292, -.3], [24, -296, .3]].forEach(e => { c.beginPath(); c.ellipse(e[0], e[1], 9.5, 17, e[2], 0, TAU); c.fill(); glowDot(c, e[0] - 1, e[1] - 3, 9, '#ffffff', .6); });
+  c.beginPath(); c.moveTo(-38, -248); c.quadraticCurveTo(0, -196, 38, -248); c.quadraticCurveTo(0, -232, -38, -248); c.closePath(); c.fill();
+  c.fillStyle = '#e0607a'; c.beginPath(); c.ellipse(8, -226 + wob(t, 4, 2), 11, 14, .1, 0, Math.PI); c.fill();
+  // 笠と台座
+  shp(c, P.rr(-54, -396, 108, 24, 9), '#241816', { rim: p.b, sh: .5 });
+  shp(c, P.rr(-48, -176, 96, 20, 8), '#241816', { rim: p.b, sh: .5 });
+  // 房
+  for (let i = 0; i < 5; i++) { const x = -34 + i * 17, ph = i * .9; c.save(); c.strokeStyle = rgba(i % 2 ? p.glow : p.b, .9); c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, -158); c.quadraticCurveTo(x + wob(t, 2.2 + i * .3, 9), -118, x + wob(t, 2.8 + ph, 12), -72 - (i % 2) * 22); c.stroke(); c.restore(); }
+  c.restore();
+  // 火の手
+  [-1, 1].forEach((s, i) => {
+    c.save(); const a = wob(t, 2 + i, .18), x0 = s * 66, y0 = -272; c.translate(x0, y0); c.rotate(a * s);
+    c.strokeStyle = '#0c0a18'; c.lineWidth = 13; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(s * 40, 20, s * 68, 4 + i * 16); c.stroke();
+    c.strokeStyle = rgba(p.glow, .5); c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(s * 40, 20, s * 68, 4 + i * 16); c.stroke();
+    glowDot(c, s * 70, 4 + i * 16, 34 * fl, p.glow, .95); glowDot(c, s * 70, -2 + i * 16, 16, '#ffffff', .8); c.restore();
+  });
+  // 浮かぶ火の粉
+  for (let i = 0; i < 7; i++) { const ph = (t * .5 + i * .143) % 1, x = Math.sin(i * 2.3 + t) * 70, y = -300 - ph * 220; c.save(); c.globalAlpha = (1 - ph) * .8; glowDot(c, x, y, 9 + (i % 3) * 3, p.glow, .9); c.restore(); }
+  if (boss) { // 周りを巡る小提灯
+    for (let i = 0; i < 3; i++) { const a = t * .8 + i * TAU / 3, x = Math.cos(a) * 150, y = -250 + Math.sin(a) * 34, z = Math.sin(a); c.save(); c.globalAlpha = .75 + z * .25; glowDot(c, x, y, 42, p.glow, .55); shp(c, P.ell(x, y, 17, 22), p.glow, { rim: p.b, sh: .3, rw: 4 }); shp(c, P.rr(x - 11, y - 25, 22, 6, 2), '#241816', { sh: 0, ow: 1.4 }); c.restore(); }
+  }
+}
+const ART = { moth: artMoth, hound: artHound, puppet: artPuppet, shade: artShade, armor: artArmor, chorus: artChorus, clock: artClock, spider: artSpider, lantern: artLantern };
 const EOFF = {};
 /* 敵描画。facing=-1 が左向き(基準)。st:{t, flash, tint, alpha, sx, sy, rot} */
 function drawEnemy(ctx, e, x, y, scale, facing, st) {
@@ -3723,7 +3961,7 @@ function drawEnemy(ctx, e, x, y, scale, facing, st) {
   } else art(ctx, st.t || 0, pal, e.boss);
   ctx.restore();
 }
-const ENEMY_H = { moth: 420, hound: 240, puppet: 430, shade: 470, armor: 520, chorus: 520, clock: 560 };
+const ENEMY_H = { moth: 420, hound: 240, puppet: 430, shade: 470, armor: 520, chorus: 520, clock: 560, spider: 330, lantern: 470 };
 
 
 /* ============================================================
@@ -4012,6 +4250,8 @@ const EMV = {
   puppet: { dur: 700, hit: .56, f: p => { const q = Math.floor(p * 7) / 7, a = Math.sin(Math.min(1, q / .6) * Math.PI * .5), r = seg(p, .6, 1); return { dx: 70 * a * (1 - r), dy: (Math.floor(p * 14) % 2 ? -4 : 3) * Math.sin(p * Math.PI), rot: (Math.floor(p * 14) % 2 ? .12 : -.1) * Math.sin(p * Math.PI), sx: 1, sy: 1 }; } },
   shade: { dur: 520, hit: .5, f: p => { const s = Math.sin(p * Math.PI); return { dx: 104 * Math.pow(s, .8), dy: -10 * s, rot: .06 * s, sx: 1 + .3 * s, sy: 1 - .12 * s, alpha: 1 - .35 * s }; } },
   armor: { dur: 820, hit: .6, f: p => { const w = seg(p, 0, .42), s = seg(p, .42, .6), r = seg(p, .6, 1); return { dx: lerp(0, -12, ease.io(w)) + lerp(0, 62, ease.in(s)) - 50 * ease.io(r), dy: -28 * Math.sin(s * Math.PI) * (p < .6 ? 1 : 0), rot: lerp(0, -.12, ease.io(w)) + lerp(0, .3, ease.in(s)) - .18 * ease.io(r), sx: 1, sy: 1 - .06 * Math.sin(s * Math.PI) }; } },
+  spider: { dur: 600, hit: .5, f: p => { const c = seg(p, 0, .26), j = seg(p, .26, .52), r = seg(p, .52, 1); return { dx: lerp(0, -16, ease.io(c)) + lerp(0, 100, ease.out(j)) - 84 * ease.io(r), dy: -Math.sin(j * Math.PI) * 74 * (p < .52 ? 1 : 0), rot: lerp(0, -.08, c) + lerp(0, .22, j) - .14 * r, sx: 1, sy: p < .26 ? lerp(1, .84, c) : p < .52 ? lerp(.84, 1.08, j) : lerp(1.08, 1, r) }; } },
+  lantern: { dur: 720, hit: .52, f: p => { const w = seg(p, 0, .4), s = seg(p, .4, .56), r = seg(p, .56, 1); return { dx: lerp(0, -22, ease.io(w)) + lerp(0, 84, ease.in(s)) - 62 * ease.io(r), dy: -26 * Math.sin(w * Math.PI) - 12 * Math.sin(s * Math.PI), rot: lerp(0, -.14, ease.io(w)) + lerp(0, .3, ease.in(s)) - .16 * ease.io(r), sx: 1 + .06 * Math.sin(s * Math.PI), sy: 1 - .06 * Math.sin(s * Math.PI) }; } },
   chorus: { range: 1, dur: 760, hit: .5, f: p => { const s = Math.sin(p * Math.PI); return { dx: 0, dy: -26 * s, rot: -.05 * s, sx: 1 - .06 * s, sy: 1 + .12 * s }; } },
   clock: { range: 1, dur: 780, hit: .5, f: p => ({ dx: 0, dy: -16 * Math.sin(p * Math.PI), rot: 0, sx: Math.max(.2, Math.abs(Math.cos(p * Math.PI * 2.5))), sy: 1 + .04 * Math.sin(p * Math.PI) }) }
 };
@@ -4164,11 +4404,11 @@ function enemySpots(n) {
   };
   return T[Math.max(1, Math.min(5, n))];
 }
-const ENEMY_SC = { moth: .58, hound: .7, puppet: .54, shade: .5, armor: .5, chorus: .5, clock: .44 };
+const ENEMY_SC = { moth: .58, hound: .7, puppet: .54, shade: .5, armor: .5, chorus: .5, clock: .44, spider: .62, lantern: .52 };
 /* 実測した絵の頭頂高(プレート・ダメージ表示の基準) */
-const ENEMY_TOP = { moth: 600, hound: 240, puppet: 520, shade: 560, armor: 530, chorus: 555, clock: 570 };
-const ENEMY_APPR = { moth: 'flutter', hound: 'leap', puppet: 'jerk', shade: 'glide', armor: 'stomp', chorus: 'glide', clock: 'glide' };
-const ENEMY_COL = { moth: '#c9a8ff', hound: '#ff6b6b', puppet: '#e6c27a', shade: '#9a7bff', armor: '#ffb347', chorus: '#ff9ac0', clock: '#f0c44f' };
+const ENEMY_TOP = { moth: 600, hound: 240, puppet: 520, shade: 560, armor: 530, chorus: 555, clock: 570, spider: 340, lantern: 470 };
+const ENEMY_APPR = { moth: 'flutter', hound: 'leap', puppet: 'jerk', shade: 'glide', armor: 'stomp', chorus: 'glide', clock: 'glide', spider: 'leap', lantern: 'glide' };
+const ENEMY_COL = { moth: '#c9a8ff', hound: '#ff6b6b', puppet: '#e6c27a', shade: '#9a7bff', armor: '#ffb347', chorus: '#ff9ac0', clock: '#f0c44f', spider: '#d98cff', lantern: '#ffb347' };
 const w2sx = (x, cam, z) => (x - cam.fx) * z + BW / 2;
 const w2sy = (y, cam, z) => (y - cam.fy) * z + BH / 2;
 
@@ -5406,8 +5646,22 @@ function chaptersCleared() { let n = 0; for (let k = 1; k <= CHAPTERS.length; k+
 function lvCap() { return Math.min(LV_MAX, 10 + 5 * chaptersCleared()); }
 function levelUpMany(sid, n) { let c = 0; while (c < n && levelUp(sid)) c++; return c; }
 function levelUp(sid) {
-  const lv = sLv(sid); if (lv >= lvCap()) return false; const c = lvCost(lv);
+  ensureLvBase(); const lv = sLv(sid); if (lv >= lvCap()) return false; const c = lvUpCost(lv);
   if (S.thread < c) return false; S.thread -= c; S.lv[sid] = lv + 1; saveState(); return true;
+}
+/* 強化コスト改定前(旧価格 lvCost)で上げたLvの記録。Lv < lvBase[sid] の段階は旧価格、それ以上は新価格(lvUpCost)で購入したものとして扱う。
+   旧セーブは最初の強化/下降の直前に「現在のLvまでは旧価格」として初期化する(返還額が購入額を上回らないようにする) */
+function ensureLvBase() { if (!S.lvBase) { S.lvBase = {}; SINNER_KEYS.forEach(id => { S.lvBase[id] = sLv(id); }); } return S.lvBase; }
+const lvPaid = (sid, k) => k < (ensureLvBase()[sid] || 1) ? lvCost(k) : lvUpCost(k);
+/* 糸→灯守の欠片: 初期(プレイヤーLv1)は糸5000個で欠片1個。プレイヤーLvが1上がるごとに、必要な糸が500個ずつ増える */
+const THREAD_PER_FRAG = 5000, THREAD_PER_FRAG_STEP = 500;
+const playerLv = () => Math.max(1, Math.floor((S.pl && S.pl.lv) || 1));
+const threadPerFrag = () => THREAD_PER_FRAG + THREAD_PER_FRAG_STEP * (playerLv() - 1);
+function threadToFrag(sid, n) {
+  if (!SINNERS[sid]) return 0;
+  const rate = threadPerFrag(); n = Math.max(0, Math.min(Math.floor(+n) || 0, Math.floor(S.thread / rate)));
+  if (!n) return 0;
+  S.thread -= n * rate; S.frag = S.frag || {}; S.frag[sid] = (S.frag[sid] || 0) + n; saveState(); return n;
 }
 function powerOf(sid) { const id = sIdent(sid), lv = sLv(sid); return Math.round((SINNERS[sid].hp * (1 + BAL.hpLvA * (lv - 1)) / 4 + (4 + lv) * 12) * (1 + .05 * (sSync(id.key) - 1)) * (1 + .04 * (id.tier - 1))); }
 function stageIndex(id) { return STAGES.findIndex(s => s.id === id); }
@@ -5494,8 +5748,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 function posIn(el, root) { let x = 0, y = 0, e = el; while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { x, y, w: el.offsetWidth, h: el.offsetHeight }; }
 const KEYN = { s1: 'S1', s2: 'S2', s3: 'S3', def: 'DEF', ego: 'EGO' };
 function coinsHtml(n) { let s = ''; for (let i = 0; i < n; i++) s += '<i></i>'; return s; }
-function kindName(sk) { return sk.kind === 'guard' ? '防御' : sk.kind === 'evade' ? '回避' : sk.kind === 'counter' ? '反撃' : sk.ego ? 'E.G.O' + (sk.aoe === 'all' ? '・敵全体' : sk.aoe ? '・敵' + sk.aoe + '体' : '') : '攻撃'; }
-function skillLine(sk, r) { return `威力${r ? r[0] + '〜' + r[1] : sk.base} コイン+${sk.cp} ×${sk.nC}`; }
+function kindName(sk) { return sk.kind === 'guard' ? '防御' : sk.kind === 'evade' ? '回避' : sk.kind === 'counter' ? '反撃' : (sk.ego ? 'E.G.O' : '攻撃') + (sk.aoe === 'all' ? '・全体' : sk.aoe ? '・' + sk.aoe + '体' : ''); }
+function skillLine(sk, r, cp) { return `威力${r ? r[0] + '〜' + r[1] : sk.base} コイン+${cp != null ? cp : sk.cp} ×${sk.nC}`; }   /* cp: レベル成長込みのコイン威力(cpOf) */
 const TYN = { slash: '斬', pierce: '突', blunt: '打' };
 function rtBadges(u) { return ['slash', 'pierce', 'blunt'].map(t => { const m = (u.rt && u.rt[t]) || 1; return `<i class="rt ${m >= 2 ? 'w' : m < 1 ? 's' : ''}" title="${TYN[t]}撃への耐性 ${rtName(m)}">${TYN[t]}${m >= 2 ? '×2' : m < 1 ? '×½' : '×1'}</i>`; }).join(''); }
 
@@ -5664,7 +5918,7 @@ class BattleUI {
         if (s.canceled || !s.skill) return; const sc = SIN[s.skill.sin];
         const df = isDefSk(s.skill), pr = this.B.powerRange(e, s.skill);
         const c = document.createElement('button'); c.className = 'chip' + (df ? ' dfn' : ''); c.dataset.e = e.id; c.dataset.s = s.i; c.style.setProperty('--sin', sc.c);
-        c.title = df ? `${s.skill.n} [${kindName(s.skill)}]  ${DEF_RULE[s.skill.kind] || ''}  ${descSkill(s.skill)}` : `${s.skill.n} [${TYN[s.skill.type] || ''}]  ${skillLine(s.skill, pr)}  ${descSkill(s.skill)}`;
+        c.title = df ? `${s.skill.n} [${kindName(s.skill)}]  ${DEF_RULE[s.skill.kind] || ''}  ${descSkill(s.skill)}` : `${s.skill.n} [${TYN[s.skill.type] || ''}]  ${skillLine(s.skill, pr, this.B.cpOf(e, s.skill))}  ${descSkill(s.skill)}`;
         c.innerHTML = `<span class="spd">${s.spd}</span><span><span class="nm">${esc(s.skill.n)}</span><span class="cn">${coinsHtml(s.skill.nC)} <em>${df ? kindName(s.skill) : (TYN[s.skill.type] || '')}</em> ${df && s.skill.kind === 'guard' ? '防壁' + this.B.barrierRange(e, s.skill).join('-') : pr.join('-')}</span></span>`;
         box.appendChild(c);
       });
@@ -5747,7 +6001,7 @@ class BattleUI {
       const sk = k === 'ego' ? (u.sp >= 0 ? u.ego.aw : u.ego.co) : u.kit[k]; const can = B.canChoose(u, s, k), c = B.slotCost(u, s, k);
       const costTxt = k === 'ego' ? `<span class="cost">${SIN[u.ego.sin].n}-3</span>` : c.sin ? `<span class="cost">${SIN[c.sin].n}-1</span>` : k === s.dealt ? '<span class="cost">配布</span>' : '';
       const dk = isDefSk(sk), rule = dk ? `<div class="rule">${esc(DEF_RULE[sk.kind] || '')}</div>` : '', bar = dk && sk.kind === 'guard' ? ` / バリア ${B.barrierRange(u, sk).join('〜')}` : '';
-      h += `<button class="mopt ${s.key === k ? 'cur' : ''}" data-k="${k}" style="--sin:${k === 'def' ? '#5b8cff' : SIN[sk.sin].c}" ${can ? '' : 'disabled'}><span class="ic">${KEYN[k]}</span><span><b>${esc(sk.n)} ${costTxt}</b><small>${kindName(sk)}・${TYN[sk.type] || ''} / ${skillLine(sk, B.powerRange(u, sk))}${bar}${k === 'ego' ? (u.sp >= 0 ? ' / 覚醒' : ' / 侵蝕') : ''}</small>${descSkillHtml(sk)}${rule}</span></button>`;
+      h += `<button class="mopt ${s.key === k ? 'cur' : ''}" data-k="${k}" style="--sin:${k === 'def' ? '#5b8cff' : SIN[sk.sin].c}" ${can ? '' : 'disabled'}><span class="ic">${KEYN[k]}</span><span><b>${esc(sk.n)} ${costTxt}</b><small>${kindName(sk)}・${TYN[sk.type] || ''} / ${skillLine(sk, B.powerRange(u, sk), B.cpOf(u, sk))}${bar}${k === 'ego' ? (u.sp >= 0 ? ' / 覚醒' : ' / 侵蝕') : ''}</small>${descSkillHtml(sk)}${rule}</span></button>`;
     });
     m.innerHTML = h; const se = $(`.slot[data-u="${u.id}"][data-i="${s.i}"]`), p = posIn(se, this.stage);
     m.style.left = clamp(p.x - 40, 8, 1280 - 272) + 'px'; m.style.top = Math.max(60, p.y - m.offsetHeight - 8) + 'px';
@@ -6321,7 +6575,7 @@ function scrRoster(arg) {
   const sid = ROS_SID, sd = SINNERS[sid], id = sIdent(sid), sc = SIN[id.sin], lv = sLv(sid);
   const grid = SINNER_KEYS.map(k => scardHtml(k, { act: 'rsel', on: k === sid })).join('');
   const idents = IDENT_LIST[sid].slice().sort((a, b) => IDENTS[a].tier - IDENTS[b].tier).map(ik => { const t = IDENTS[ik].tier, own = S.owned[ik], d = IDENTS[ik]; return `<button class="${S.equipped[sid] === ik ? 'on' : ''} ${own ? '' : 'no'}" data-act="${own ? 'ridn' : (((S.frag || {})[sid] || 0) >= FRAG_COST[t] ? 'fragx' : 'locked')}" data-ik="${ik}"><span class="stars">${starsOf(t)}</span> ${esc(d.n)}${own ? `<br><small style="color:var(--dim)">同調 ${own}/4</small>` : (((S.frag || {})[sid] || 0) >= FRAG_COST[t] ? `<br><small style="color:var(--lamp)">欠片${FRAG_COST[t]}で交換</small>` : `<br><small style="color:var(--dim)">未所持(欠片${FRAG_COST[t]}で交換可)</small>`)}</button>`; }).join('');
-  const cost = lvCost(lv), can = S.thread >= cost && lv < lvCap();
+  const cost = lvUpCost(lv), can = S.thread >= cost && lv < lvCap();
   const hp = Math.round(sd.hp * (1 + BAL.hpLvA * (lv + clearLvBonus() - 1)) * (1 + .05 * (sSync(id.key) - 1)) * (1 + .04 * (id.tier - 1)));
   const kit = id.kit, eg = EGOS[sid];
   let body = '';
@@ -6339,6 +6593,7 @@ function scrRoster(arg) {
   <div id="rdet"><div class="gacha" style="grid-template-columns:minmax(0,260px) minmax(0,1fr);align-items:start"><div class="bigport" style="--sin:${sc.c};--glow:${rgba(sc.c, .3)}"><canvas width="520" height="693" data-pk="${id.key}" data-m="full"></canvas><span class="gtag sinbadge" style="--sin:${sc.c}">${sc.n}</span></div>
   <div><div class="eyebrow">${sd.r}</div><h2 class="h-disp" style="font-size:30px;font-weight:400">${sd.n}</h2><div style="color:var(--dim);font-size:13px">${esc(id.n)} / ${TYPE[id.type].n} / ${sd.tag}</div><p style="margin:8px 0;font-size:13px">${esc(sd.bio)}</p><p style="font-size:13px;color:var(--lamp)">${esc(sd.quote)}</p>${inflictHtml(id)}
   <div class="fragline"><span class="fg">欠</span> ${esc(sd.n)}の欠片 <b>${(S.frag || {})[sid] || 0}</b><small>　同調MAXの人格を引くと増加(★1:+3 / ★2:+10 / ★3:+45)。未所持の人格と交換: ★1:30 / ★2:100 / ★3:300</small></div>
+  <div class="fragline" style="margin-top:4px"><span class="fg">糸</span> 糸 <b class="num">${threadPerFrag().toLocaleString()}</b> → 欠片1個 <button class="btn sm ${S.thread >= threadPerFrag() ? 'pri' : ''}" data-act="tfrag" data-sid="${sid}" data-n="1" ${S.thread >= threadPerFrag() ? '' : 'disabled'}>+1</button> <button class="btn sm" data-act="tfrag" data-sid="${sid}" data-n="10" ${S.thread >= threadPerFrag() * 10 ? '' : 'disabled'}>+10</button> <button class="btn sm" data-act="tfrag" data-sid="${sid}" data-n="max" ${S.thread >= threadPerFrag() ? '' : 'disabled'}>最大</button><small>　プレイヤーLv${playerLv()}のレート。Lvが1上がるごとに糸+${THREAD_PER_FRAG_STEP}</small></div>
   <div class="ident-sw">${idents}</div>
   <div class="rtline">属性耐性(受けるダメージ): ${['slash', 'pierce', 'blunt'].map(t => `${TYPE[t].n} <b class="${(sd.rt[t] || 1) >= 2 ? 'w' : (sd.rt[t] || 1) < 1 ? 's' : ''}">${rtName(sd.rt[t] || 1)}</b>`).join(' / ')}</div>
   <div class="stat-big"><div><small>LEVEL</small><b>${lv}${clearLvBonus() ? `<em style="font-size:13px;color:var(--lamp);font-style:normal"> +${clearLvBonus()}</em>` : ''}</b></div><div><small>HP</small><b>${hp}</b></div><div><small>速度</small><b>${id.slots >= 2 ? '' : ''}${sd.spd[0]}-${sd.spd[1] + (id.tier === 3 ? 1 : 0)}</b></div><div><small>スロット</small><b>${id.slots}</b></div></div>
@@ -6486,7 +6741,7 @@ function mirrorShop(run) {
 /* ============ 遊び方・設定 ============ */
 function showHelp() {
   const sec = (h, p) => `<div style="margin-bottom:12px"><h4 style="margin:0 0 2px;color:var(--lamp);font-size:15px">${h}</h4><p style="font-size:13px;color:var(--dim)">${p}</p></div>`;
-  modal(`<h3>遊び方</h3>${sec('1. 計画と解決', '各灯守は「スロット」ごとにスキルを持ちます。スロットを選んでスキルを変え、敵のスキル(チップ)を選ぶと矢印が引かれ、勝率が表示されます。敵本体を選ぶと直接攻撃です。「戦闘開始」で一斉に解決します。')}${sec('2. 速度', 'スロットの速度が高い順に行動します。速いスロットは、遅い相手スキルを引き込んでクラッシュさせられます。')}${sec('3. コインとクラッシュ', 'スキルは複数のコインを持ち、表の数だけ威力が上がります。クラッシュでは毎ラウンド全コインを振り、威力が低い側のコインが1枚割れます。コインが尽きた側の負けで、勝者の残りコインが敵に命中します。')}${sec('4. 正気度(SP)', 'コインが表になる確率は「50% + SP(1ポイントで1%)」。SPが上がるほど表が出やすく(最大95%=SP+45)、下がるほど裏が出やすくなります(裏が最大95%=SP−45)。被弾やクラッシュ敗北でSPが下がり、-45で「パニック」(表5%・2ターン操作不能)。戦闘中に味方をタップすると、現在の表の確率・状態・ステータスを確認できます。')}${sec('4b. 回避・防御・反撃(合戦なし)', '【回避】敵のコイン1枚ごとに自分のコインを投げ、自分のコイン威力(威力+表の数×コイン威力)が相手のコイン威力以上なら、そのコインのダメージを無効化します(追加効果も発動しません)。成功するとHP4%回復・SP+8。【防御】戦闘開始時に、コイン威力に応じたバリアを自分に張ります。バリアが削りきられるまで、HPへのダメージを無効化します(残りは次のターンに持ち越し)。【反撃】敵に攻撃された後、攻撃者へ一方攻撃で仕返しします(与ダメージ+30%)。いずれも合戦には参加せず、混乱・パニックで発動できなくなります。敵の一部も回避・防御・反撃を使います。')}${sec('5. 混乱', 'HPが閾値を下回ると「混乱」。混乱したターンの残りと、その次のターンの間だけ行動不能になり、受けるダメージ(継続ダメージ含む)が2倍になります。一度に跨いだ閾値や、混乱中に跨いだ閾値はまとめて消費されます。敵の大技を止める最大のチャンスです。')}${sec('6. 資源とE.G.O', 'スキルを使うと同属性の資源が+1(チーム共有)。E.G.Oは資源3で発動する切り札で、SP0以上なら覚醒、未満なら侵蝕(より強力)。スキルの変更は資源1を消費します。')}${sec('7. 防御スキル', '防御=クラッシュ敗北時もダメージ軽減、回避=勝つと全回避、反撃=勝つとダメージ1.3倍。狙われた灯守は、防御スロットで割り込めます。')}${sec('8. 状態異常', '状態は灯守ごとに付与できるものが違い、固有の強化もあります。詳細は「灯守一覧」の各灯守の説明欄を見てください。')}${sec('9. オート', '戦闘画面の「AUTO」から3種類を選べます。<b>コイントスのオート</b>=標的をすべて決めたあと、操作が止まって約1.5秒で自動的にコイントス(戦闘開始)。<b>対象選択のみオート</b>=毎ターン標的だけを自動で割り当て(スキル変更と開始は手動)。<b>フルオート</b>=スキル選択・標的・開始をすべて自動。')}${sec('10. 鏡面螺旋・採掘・抽出', '鏡面螺旋はHP持ち越しのローグライク。採掘は糸と星屑の周回。抽出でアイデンティティを増やし、控えの支援パッシブも活用しましょう。')}<div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
+  modal(`<h3>遊び方</h3>${sec('1. 計画と解決', '各灯守は「スロット」ごとにスキルを持ちます。スロットを選んでスキルを変え、敵のスキル(チップ)を選ぶと矢印が引かれ、勝率が表示されます。敵本体を選ぶと直接攻撃です。「戦闘開始」で一斉に解決します。')}${sec('2. 速度', 'スロットの速度が高い順に行動します。速いスロットは、遅い相手スキルを引き込んでクラッシュさせられます。')}${sec('3. コインとクラッシュ', 'スキルは複数のコインを持ち、表の数だけ威力が上がります。クラッシュでは毎ラウンド全コインを振り、威力が低い側のコインが1枚割れます。コインが尽きた側の負けで、勝者の残りコインが敵に命中します。')}${sec('4. 正気度(SP)', 'コインが表になる確率は「50% + SP(1ポイントで1%)」。SPが上がるほど表が出やすく(最大95%=SP+45)、下がるほど裏が出やすくなります(裏が最大95%=SP−45)。被弾やクラッシュ敗北でSPが下がり、-45で「パニック」(表5%・2ターン操作不能)。戦闘中に味方をタップすると、現在の表の確率・状態・ステータスを確認できます。')}${sec('4b. 回避・防御・反撃(合戦なし)', '【回避】敵のコイン1枚ごとに自分のコインを投げ、自分のコイン威力(威力+表の数×コイン威力)が相手のコイン威力以上なら、そのコインのダメージを無効化します(追加効果も発動しません)。成功するとHP4%回復・SP+8。【防御】戦闘開始時に、コイン威力に応じたバリアを自分に張ります。バリアが削りきられるまで、HPへのダメージを無効化します(残りは次のターンに持ち越し)。【反撃】敵に攻撃された後、攻撃者へ一方攻撃で仕返しします(与ダメージ+30%)。いずれも合戦には参加せず、混乱・パニックで発動できなくなります。敵の一部も回避・防御・反撃を使います。')}${sec('5. 混乱', 'HPが閾値を下回ると「混乱」。混乱したターンの残りと、その次のターンの間だけ行動不能になり、受けるダメージ(継続ダメージ含む)が2倍になります。一度に跨いだ閾値や、混乱中に跨いだ閾値はまとめて消費されます。敵の大技を止める最大のチャンスです。')}${sec('6. 資源とE.G.O', 'スキルを使うと同属性の資源が+1(チーム共有)。E.G.Oは資源3で発動する切り札で、SP0以上なら覚醒、未満なら侵蝕(より強力)。スキルの変更は資源1を消費します。')}${sec('7. 防御スキル', '回避・防御・反撃は「4b」の通りです(合戦には参加しません)。')}${sec('8. 状態異常', '状態は灯守ごとに付与できるものが違い、固有の強化もあります。詳細は「灯守一覧」の各灯守の説明欄を見てください。')}${sec('9. オート', '戦闘画面の「AUTO」から3種類を選べます。<b>コイントスのオート</b>=標的をすべて決めたあと、操作が止まって約1.5秒で自動的にコイントス(戦闘開始)。<b>対象選択のみオート</b>=毎ターン標的だけを自動で割り当て(スキル変更と開始は手動)。<b>フルオート</b>=スキル選択・標的・開始をすべて自動。')}${sec('10. 鏡面螺旋・採掘・抽出', '鏡面螺旋はHP持ち越しのローグライク。採掘は糸と星屑の周回。抽出でアイデンティティを増やし、控えの支援パッシブも活用しましょう。')}${sec('11. 強化コストと糸→欠片', '灯守の強化に必要な糸は、Lvが上がるほど増えます(最大+80%)。余った糸は、交換所か灯守一覧で「灯守の欠片」に変換できます。欠片1個=初期は糸5000個で、プレイヤーLvが1上がるごとに糸500個ずつ増えます。')}<div class="acts"><button class="btn pri" data-m="x">閉じる</button></div>`, () => closeModal());
 }
 function showSettings() {
   modal(`<h3>設定</h3><div class="list"><button class="row" data-m="mute"><span class="nm">サウンド: ${SFX.muted ? 'OFF' : 'ON'}</span></button>
@@ -6717,9 +6972,26 @@ function scrShop() {
   setScene('plain', 'library'); setTop('交換所', true);
   const e = exState();
   const rows = SHOP.map(it => { const n = e.cnt['shop_' + it.id] || 0, left = it.lim - n, ok = left > 0 && S.shards >= it.cost && (!it.can || it.can()); return `<div class="mrow ${left <= 0 ? 'done' : ''}"><div class="mt"><b>${esc(it.n)}</b><small>${esc(it.d)}</small><small>${left === Infinity ? '交換回数 無制限' : '本日あと ' + left + ' 回'}</small></div><div class="rw"><span>星屑 ${it.cost}</span></div><button class="btn sm ${ok ? 'pri' : ''}" data-act="shopbuy" data-id="${it.id}" ${ok ? '' : 'disabled'}>${left <= 0 ? '売切' : '交換'}</button></div>`; }).join('');
-  scr(`<div class="sec-h"><h2>交換所</h2><span class="eyebrow">EXCHANGE / 毎日0時に入荷</span></div><div class="panel pad">${rows}</div>`);
+  if (!SHOP_SID || !SINNERS[SHOP_SID]) SHOP_SID = (S.team && S.team[0]) || SINNER_KEYS[0];
+  scr(`<div class="sec-h"><h2>交換所</h2><span class="eyebrow">EXCHANGE / 毎日0時に入荷</span></div><div class="panel pad">${rows}</div>${fragExHtml(SHOP_SID)}`);
+}
+/* 糸 → 灯守の欠片(交換所・灯守一覧で共通)。レートは state.js の threadPerFrag */
+let SHOP_SID = null;
+function fragExHtml(sid) {
+  const rate = threadPerFrag(), max = Math.floor(S.thread / rate), b = (n, label) => `<button class="btn sm ${max >= n ? 'pri' : ''}" data-act="tfrag" data-sid="${sid}" data-n="${n}" ${max >= n ? '' : 'disabled'}>${label}</button>`;
+  const chips = SINNER_KEYS.map(k => `<button class="btn sm ${k === sid ? 'pri' : ''}" data-act="fxsel" data-sid="${k}">${esc(SINNERS[k].n)} <small>${(S.frag || {})[k] || 0}</small></button>`).join(' ');
+  return `<div class="panel pad" style="margin-top:12px"><div class="eyebrow">THREAD → FRAGMENT</div><h3 style="margin:2px 0 6px">糸 → 灯守の欠片</h3>
+  <p style="font-size:13px;color:var(--dim);margin:0 0 8px">欠片1個 = <b class="num" style="color:var(--lamp)">糸 ${rate.toLocaleString()}</b>(プレイヤーLv${playerLv()})。プレイヤーLvが1上がるごとに、必要な糸が${THREAD_PER_FRAG_STEP}個ずつ増えます。欠片は未所持の人格との交換に使えます。</p>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${chips}</div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${b(1, '欠片 +1')} ${b(10, '+10')} ${b(100, '+100')} <button class="btn sm ${max ? 'pri' : ''}" data-act="tfrag" data-sid="${sid}" data-n="max" ${max ? '' : 'disabled'}>最大(+${max})</button> <span style="font-size:12px;color:var(--dim)">所持: 糸 ${S.thread.toLocaleString()} ／ ${esc(SINNERS[sid].n)}の欠片 ${(S.frag || {})[sid] || 0}</span></div></div>`;
 }
 Object.assign(ACT, {
+  fxsel(d) { if (SINNERS[d.sid]) { SHOP_SID = d.sid; go('shop', null, true); } },
+  tfrag(d) {
+    const sid = d.sid || SHOP_SID, rate = threadPerFrag(), n = d.n === 'max' ? Math.floor(S.thread / rate) : +d.n, c = threadToFrag(sid, n);
+    if (!c) { SFX.play('deny'); toast(`糸が足りません(欠片1個 = 糸 ${rate.toLocaleString()})`); return; }
+    SFX.play('ok'); toast(`糸 ${(c * rate).toLocaleString()} を ${SINNERS[sid].n}の欠片 ${c}個 に変換しました`); refreshRes(); go(CUR === 'roster' ? 'roster' : 'shop', null, true);
+  },
   shopbuy(d) {
     const it = SHOP.find(x => x.id === d.id), e = exState(), n = e.cnt['shop_' + it.id] || 0;
     if (!it || n >= it.lim || S.shards < it.cost || (it.can && !it.can())) return;
@@ -7055,7 +7327,7 @@ function loginModal() {
 })();
 
 /* ============ 週替わりの試練 ============ */
-const TRIAL_BOSSES = ['gatekeeper', 'chorus', 'clock', 'mira', 'dawnclock'];
+const TRIAL_BOSSES = BOSS_BASES.slice();   /* data_enemy.js の既存5体 + 新5体 */
 const TRIAL_DIFF = [{ n: '並', lv: 15, hp: 8, mul: 1 }, { n: '難', lv: 25, hp: 10, mul: 1.5 }, { n: '極', lv: 35, hp: 12, mul: 2 }];
 const TRIAL_TURNS = 5, TRIAL_OIL = 10;
 const TRIAL_TIERS = [{ p: 20, th: 300 }, { p: 40, s: 150 }, { p: 60, tk: 2 }, { p: 80, s: 300 }, { p: 100, tk: 3, s: 500 }];
@@ -7285,10 +7557,10 @@ Object.assign(ACT, {
 });
 
 /* ---------- レベル下降(下げた分に使った糸を返還) ---------- */
-function levelDownRefund(sid, to) { const from = sLv(sid); let r = 0; for (let k = Math.max(1, to); k < from; k++) r += lvCost(k); return r; }
+function levelDownRefund(sid, to) { const from = sLv(sid); let r = 0; for (let k = Math.max(1, to); k < from; k++) r += lvPaid(sid, k); return r; }
 function levelDownTo(sid, to) {
   const from = sLv(sid); to = Math.max(1, Math.min(from, Math.floor(+to) || from)); if (to >= from) return null;
-  const r = levelDownRefund(sid, to); S.thread += r; S.lv[sid] = to; saveState(); return { from, to, refund: r };
+  const r = levelDownRefund(sid, to); S.thread += r; S.lv[sid] = to; const lb = ensureLvBase(); lb[sid] = Math.min(lb[sid] || 1, to); saveState(); return { from, to, refund: r };
 }
 Object.assign(ACT, {
   rldn() {
@@ -7361,7 +7633,7 @@ function gearSet(sid) {
   return best;
 }
 const gearScrap = it => Math.round((it.r * it.r * 20 + lvCap() * it.r * 1.5) * (1 + .4 * it.u));
-const gearUpCost = it => Math.round(lvCost(Math.max(lvCap(), 10)) * (it.u + 1) * it.r * .15 / 10) * 10;
+const gearUpCost = it => Math.round(lvUpCost(Math.max(lvCap(), 10)) * (it.u + 1) * it.r * .15 / 10) * 10;
 function gearRoll(lv, o) {
   const p = Math.min(1, (lv || 1) / 250); let w = [70 - 40 * p, 25 + 10 * p, 5 + 25 * p, 5 * p];
   if (o.boss) { w[2] += 10; w[3] += 3; } if (o.hard) { w[2] += 10; w[3] += 6; }

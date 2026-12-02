@@ -7,11 +7,11 @@ const { chromium } = require('playwright');
   await p.goto('file://' + process.cwd() + '/test_full.html'); await p.waitForTimeout(1200);
   const r = await p.evaluate(() => {
     const out = []; let ok = true; const chk = (c, m) => { if (!c) { ok = false; out.push('NG: ' + m); } };
-    const mk = (ik, seed) => buildBattle({ team: [{ sid: ik.replace(/\d+$/, ''), ik, lv: 30, sync: 1 }], supports: [], gifts: [], enemies: [{ k: 'hound', lv: 30 }] }, { rng: mulberry32(seed || 7) });
+    const mk = (ik, seed, elv) => buildBattle({ team: [{ sid: ik.replace(/\d+$/, ''), ik, lv: 30, sync: 1 }], supports: [], gifts: [], enemies: [{ k: 'hound', lv: elv || 30 }] }, { rng: mulberry32(seed || 7) });   // 回避の威力比較テストは敵Lv1(レベル成長ボーナスを除く)
     const atkSk = (base, cp, n) => mkSk('e', 'テスト攻撃', 'wrath', 'pierce', base, cp, n, []);   // 零は突撃に強い(×0.5)ので、一撃で倒れない
     const setup = (ik, atk, opt) => {
       opt = opt || {};
-      const B = mk(ik, opt.seed); B.manual = true; B.startTurn();
+      const B = mk(ik, opt.seed, opt.elv); B.manual = true; B.startTurn();
       const A = B.alive('A')[0], E = B.alive('E')[0];
       E.maxHp = E.hp = 1e7; E.slots.forEach((s, i) => { if (i) s.canceled = true; });
       const es = E.slots[0]; es.skill = atk; es.key = 'e'; es.spd = 99; es.target = { u: A.id, s: 0 }; es.canceled = false; es.used = false;
@@ -23,20 +23,20 @@ const { chromium } = require('playwright');
     // ---------- 回避 ----------
     out.push('evade kit: ' + IDENTS.rei1.kit.def.kind + ' base' + IDENTS.rei1.kit.def.base + ' cp' + IDENTS.rei1.kit.def.cp + ' nC' + IDENTS.rei1.kit.def.nC);
     { // E1: 回避威力(裏でも3+) >= 相手のコイン威力(1) → 全コイン無効
-      const { B, A, E } = setup('rei1', atkSk(1, 0, 3), { heads: false }); const h0 = A.hp; const ev = B.resolve();
+      const { B, A, E } = setup('rei1', atkSk(1, 0, 3), { heads: false, elv: 1 }); const h0 = A.hp; const ev = B.resolve();
       const coins = ev.filter(e => e.t === 'coin'); chk(coins.length === 3, 'E1 coin events ' + coins.length);
       chk(coins.every(e => e.miss === 2), 'E1 all evaded'); chk(A.hp === h0, 'E1 hp unchanged ' + (h0 - A.hp)); chk(!ev.some(e => e.t === 'clash'), 'E1 no clash');
       chk(ev.some(e => e.t === 'react' && e.k === 'evade'), 'E1 react event'); out.push(`E1: 3コイン全て回避 pe=${coins[0].pe} power=${coins[0].power}`); }
     { // E2: 相手のコイン威力が高すぎる → 回避失敗(被弾)。失敗の出目 ef が付く
-      const { B, A } = setup('rei1', atkSk(60, 0, 2), { heads: true }); const h0 = A.hp; const ev = B.resolve();
+      const { B, A } = setup('rei1', atkSk(60, 0, 2), { heads: true, elv: 1 }); const h0 = A.hp; const ev = B.resolve();
       const coins = ev.filter(e => e.t === 'coin'); chk(coins.length === 2 && coins.every(e => !e.miss && e.dmg > 0), 'E2 hits land ' + coins.length); chk(coins.every(e => e.ef && e.ef.pe < e.power), 'E2 ef info');
       chk(A.hp < h0, 'E2 hp reduced'); out.push(`E2: 回避失敗 ef.pe=${coins[0].ef.pe} < power=${coins[0].power}, dmg=${coins[0].dmg}`); }
     { // E3: 威力が等しい場合は成功(以上)
-      const { B, A } = setup('rei1', atkSk(1, 0, 1), { heads: false }); const sk = A.kit.def; const pe = sk.base + B.clashPow(A, B.alive('E')[0], sk);
-      B.rng = () => .99; const atk2 = atkSk(pe, 0, 1); const E = B.alive('E')[0]; E.slots[0].skill = atk2; B.flip = () => false; const ev = B.resolve(); const c = ev.find(e => e.t === 'coin');
+      const { B, A } = setup('rei1', atkSk(1, 0, 1), { heads: false, elv: 1 }); const sk = A.kit.def; const pe = sk.base + B.clashPow(A, B.alive('E')[0], sk);
+      B.rng = () => .99; const E = B.alive('E')[0]; const atk2 = atkSk(Math.max(1, pe - B.clashPow(E, A, atkSk(1, 0, 1))), 0, 1); E.slots[0].skill = atk2; B.flip = () => false; const ev = B.resolve(); const c = ev.find(e => e.t === 'coin');
       chk(c && c.miss === 2 && c.pe === c.power, 'E3 equal power evades ' + JSON.stringify(c && [c.pe, c.power, c.miss])); out.push(`E3: 同威力(${c.pe}=${c.power})は回避成功`); }
     { // E4: 回避は1回の被弾(攻撃)で使い切り。2発目の攻撃は当たる
-      const B = mk('rei1', 3); B.manual = true; B.startTurn(); const A = B.alive('A')[0], E = B.alive('E')[0]; E.maxHp = E.hp = 1e7; E.slotsN = 2; E.slots.push({ i: 1, spd: 98, skill: null, key: 'e', dealt: null, target: null, used: false, canceled: false, pulled: false, egoV: null, paid: 0, tie: .5 });
+      const B = mk('rei1', 3, 1); B.manual = true; B.startTurn(); const A = B.alive('A')[0], E = B.alive('E')[0]; E.maxHp = E.hp = 1e7; E.slotsN = 2; E.slots.push({ i: 1, spd: 98, skill: null, key: 'e', dealt: null, target: null, used: false, canceled: false, pulled: false, egoV: null, paid: 0, tie: .5 });
       E.slots.forEach(s => { s.skill = atkSk(1, 0, 1); s.key = 'e'; s.target = { u: A.id, s: null }; s.spd = 99 - s.i; s.canceled = false; });
       A.slots.forEach((s, i) => { s.canceled = i > 0; }); const as = A.slots[0]; as.key = 'def'; as.skill = A.kit.def; as.target = { u: A.id, s: null }; B.flip = () => false;
       const h0 = A.hp; const ev = B.resolve(); const cs = ev.filter(e => e.t === 'coin'); chk(cs.length === 2 && cs[0].miss === 2 && !cs[1].miss, 'E4 2nd attack lands ' + JSON.stringify(cs.map(c => c.miss))); chk(A.hp < h0, 'E4 hp reduced by 2nd'); out.push('E4: 回避スロット1つ=最初の攻撃1回分のみ'); }
